@@ -1,0 +1,73 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{url}
+\usepackage[brazil]{babel}
+
+\begin{document}
+
+\title{Transferência de aprendizado, aumento de dados e explicabilidade\\na estimativa de idade óssea em radiografias RSNA}
+
+\author{
+\IEEEauthorblockN{Carlos Daniel Reis da Silva, Raul Ferreira Holanda, Felipe Freires da Costa}
+\IEEEauthorblockA{Sistemas de Informação --- UniCatólica\\
+Quixadá -- CE, Brasil\\
+Repositório: \url{https://github.com/RaulFH0/tp1-e2-bone-age}}
+}
+
+\maketitle
+
+\begin{abstract}
+This paper studies transfer learning, data augmentation and explainability for pediatric bone age regression on the RSNA challenge radiographs. Pretrained CNN and ViT models, including a self-supervised DINO variant, are compared as frozen extractors and after fine-tuning against the classical TP1 baseline, retrained on the official training set. Two augmentation policies are evaluated on the reference configuration. Grad-CAM and Integrated Gradients are applied to a pre-registered error-based case list. Quantitative results are inserted after the GPU runs; superiority is claimed only with paired tests.
+\end{abstract}
+
+\begin{IEEEkeywords}
+bone age, transfer learning, data augmentation, Grad-CAM, RSNA
+\end{IEEEkeywords}
+
+\section{Introdução}
+
+A idade óssea em radiografias de mão é a tarefa do desafio pediátrico da RSNA \cite{halabi2019}. O TP1 desta equipe fixou um piso clássico com HOG e Gradient Boosting. O TP2 mede, no conjunto oficial completo, se redes pré-treinadas superam esse piso, se o aumento de dados e o ajuste fino explicam o ganho, e se as regiões usadas pelo modelo coincidem com carpo e epífises.
+
+Perguntas de pesquisa: (1) o ajuste fino é necessário frente ao extrator congelado em CNN ImageNet e em ViT DINO? (2) CNN e ViT diferem sob o mesmo orçamento? (3) a política de aumento principal reduz o MAE em relação à ausência de aumento e à alternativa com mixup? (4) Grad-CAM e Integrated Gradients apontam as mesmas estruturas ósseas, e o mapa sobrevive à randomização de pesos \cite{adebayo2018}?
+
+O desenho adapta Menegola et al.\ \cite{menegola2017}. O repositório é \url{https://github.com/RaulFH0/tp1-e2-bone-age}.
+
+\section{Trabalhos relacionados}
+
+Halabi et al.\ \cite{halabi2019} descrevem o desafio; Larson et al.\ \cite{larson2018} situam redes profundas na maturidade esquelética. Menegola et al.\ \cite{menegola2017} isolam origem da transferência, profundidade e ajuste fino. Raghu et al.\ \cite{raghu2019} e Mei et al.\ \cite{mei2022} discutem transferência em imagem médica. Howard e Ruder \cite{howard2018} e Kumar et al.\ \cite{kumar2022} motivam descongelamento gradual e sondagem linear. Mixup interpola exemplos e rótulos contínuos \cite{zhang2018mixup}. Grad-CAM \cite{selvaraju2017} e Integrated Gradients \cite{sundararajan2017} cobrem atribuição por ativação e por integral de gradiente; Adebayo et al.\ \cite{adebayo2018} exigem teste de sanidade. DeGrave et al.\ \cite{degrave2021} e Zech et al.\ \cite{zech2018} alertam para atalhos em RX.
+
+\section{Dados e métodos}
+
+Utiliza-se a versão 2 de \texttt{kmader/rsna-bone-age} (12.611 exames de treino público, idade em meses e sexo). O TP2 treina no conjunto oficial completo; a amostra de 4.000 do TP1 não entra na avaliação. O caso de avaliação, as contagens e o CSV de IDs serão os publicados pelo protocolo da equipe (Daniel). Época e hiperparâmetros não são escolhidos no conjunto reportado. O baseline trivial (média do treino) e o melhor pipeline clássico do TP1 (HOG + Gradient Boosting) são retreinados no treino completo e avaliados no mesmo conjunto das redes.
+
+A transferência compara, no mínimo, uma CNN pré-treinada em ImageNet e um ViT DINO/DINOv2, cada um como extrator congelado e com ajuste fino, mais um modelo pré-treinado em imagens médicas ou transferência dupla na mesma modalidade. Sobre a melhor configuração, ablateiam-se três estratégias de ajuste fino (taxa constante, agendador, descongelamento gradual ou taxas por camada) \cite{howard2018,kumar2022}. Cada configuração usa pelo menos três sementes; a métrica principal é MAE em meses, com IC 95\% por bootstrap. Comparações centrais usam teste pareado. Códigos de configuração exportam \texttt{image\_id,config\_id,seed,predicted\_age\_months}.
+
+\textbf{Aumento de dados.} A política principal (regularização, somente treino) aplica rotação $\pm 12^{\circ}$, translação até 6\% da aresta, escala $[0{,}92;1{,}08]$, brilho e contraste $\pm 15\%$, gama $[0{,}90;1{,}10]$ e ruído gaussiano $\sigma \le 0{,}02$. Não há espelhamento: a lateralidade da mão e a relação rádio--ulna seriam um atalho. Recorte agressivo e deformação elástica são evitados para não remover epífises. A alternativa reforça a fotometria e aplica mixup no alvo contínuo \cite{zhang2018mixup}, $\lambda \sim \mathrm{Beta}(0{,}2,0{,}2)$. Sobre o modelo de referência, comparam-se \texttt{noaug}, \texttt{aug\_main} e \texttt{aug\_alt}, com a mesma divisão e semente.
+
+\textbf{Explicabilidade.} Grad-CAM \cite{selvaraju2017} e Integrated Gradients \cite{sundararajan2017} são aplicados aos mesmos IDs, escolhidos pelos erros (menores, maiores e próximos de 12 meses), estratificados por sexo e faixa, \emph{antes} da inspeção dos mapas. Comparam-se a melhor CNN, o melhor ViT e um extrator congelado. A sanidade randomiza pesos \cite{adebayo2018}. Anotam-se carpo e epífises; procuram-se colimador, texto e dispositivos \cite{degrave2021}. No ViT, tokens são rearranjados em grade; attention rollout \cite{abnar2020} é complementar, sem igualar atenção a atribuição.
+
+\section{Resultados e discussão}
+
+\textit{Números das redes, das ablações e dos mapas entram após as corridas em GPU. Não se afirma superioridade sem teste pareado e IC.}
+
+O piso clássico do TP1, na amostra reduzida, foi MAE 22,14 meses no teste de 600 casos (HOG+GB) contra 33,69 da média. Esse número \textbf{não} substitui o baseline retreinado no treino completo, exigido neste TP2.
+
+A grade das políticas de aumento está em \texttt{docs/figuras/tp2\_grade\_aumento.png}; a figura do artigo será regenerada com IDs oficiais.
+
+\section{Conclusão}
+
+O protocolo de transferência, aumento e explicabilidade está definido e versionado. Restam o treino no conjunto oficial, as três políticas de aumento sobre a configuração de referência, os mapas nos IDs pré-registrados e os testes estatísticos. Limitações: ausência de caixa do carpo na RSNA; possível falta de chave de paciente, já discutida no TP1.
+
+\section*{Uso de IA generativa}
+O grupo usou IA para dúvidas de código, revisão, tradução e ajuda na formulação de trechos; conteúdo e referências foram revisados pelo grupo.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

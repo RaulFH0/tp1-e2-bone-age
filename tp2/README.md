@@ -20,6 +20,9 @@ Salve as previsões de desenvolvimento e de avaliação final em arquivos separa
 Políticas e justificativas: `tp2/docs/politica_aumento.md`.
 Critério dos mapas (antes de olhar o CAM): `tp2/docs/criterio_explicabilidade.md`.
 Onde treinar (Colab/Kaggle GPU): `tp2/docs/como_treinar.md`.
+Rascunho IEEE: `tp2/docs/artigo_ieee/`. Overleaf: upload `main.tex` + `refs.bib`, compiler pdfLaTeX, template IEEEtran conference.
+Anexo A: `tp2/docs/anexo_a.html`. Roteiro do vídeo: `tp2/docs/roteiro_video.md`.
+Notebook: `notebooks/05_tp2_felipe_aumento.ipynb`.
 
 Três `config_id` de aumento, concatenados ao modelo do Raul:
 
