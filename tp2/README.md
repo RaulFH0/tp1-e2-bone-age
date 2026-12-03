@@ -19,6 +19,7 @@ Salve as previsões de desenvolvimento e de avaliação final em arquivos separa
 
 Políticas e justificativas: `tp2/docs/politica_aumento.md`.
 Critério dos mapas (antes de olhar o CAM): `tp2/docs/criterio_explicabilidade.md`.
+Onde treinar (Colab/Kaggle GPU): `tp2/docs/como_treinar.md`.
 
 Três `config_id` de aumento, concatenados ao modelo do Raul:
 
