@@ -1,0 +1,38 @@
+# Critério de seleção dos casos de explicabilidade (TP2 — Felipe)
+
+Os IDs são escolhidos **pelos erros de predição**, antes de gerar qualquer mapa. Não se escolhe mapa “convincente”.
+
+## Métodos (naturezas distintas)
+
+1. **Gradiente / ativação:** Grad-CAM na última camada convolucional da melhor CNN (Selvaraju et al., ICCV 2017). No ViT, os tokens são reorganizados em grade espacial; se o mapa ficar degenerado, usa-se attention rollout (Abnar e Zuidema, ACL 2020) como complemento, sem tratar atenção como atribuição.
+2. **Perturbação / atribuição:** Integrated Gradients na mesma imagem (Sundararajan et al., ICML 2017), baseline = imagem nula na normalização do pré-treino.
+
+Comparar, nos **mesmos IDs**: melhor CNN com ajuste fino, melhor ViT com ajuste fino, e o extrator **congelado** correspondente. Isso responde se o pré-treino, a família e o ajuste fino mudam as regiões usadas.
+
+Teste de sanidade: repetir o Grad-CAM com pesos da cabeça (e, se couber, da rede) randomizados (Adebayo et al., NeurIPS 2018). Mapa que não muda é evidência de que a explicação não depende do modelo.
+
+A RSNA Bone Age não publica caixas do carpo. A checagem quantitativa de pointing game fica para um subconjunto anotado à mão (carpo e epífises do rádio, da ulna e dos metacarpianos), sem pretender cobertura clínica.
+
+## Seleção, com previsões em mãos
+
+Arquivo de entrada: CSV do formato combinado + idade verdadeira e sexo.
+
+Para cada modelo comparado, no conjunto de **avaliação** (não no treino):
+
+| Grupo | Definição | k |
+|---|---|---|
+| Acertos | menores \|ŷ − y\| | 4 |
+| Erros | maiores \|ŷ − y\| | 4 |
+| Limiar | \|ŷ − y\| mais próximo de 12 meses (um ano, margem clínica usual) | 4 |
+
+Os 12 casos são estratificados de forma que haja pelo menos um masculino e um feminino, e pelo menos um exemplo em duas faixas distintas entre [0, 72), [72, 132), [132, 192) e [192, 240) meses. Empate: menor `image_id`.
+
+A lista congelada sai em `tp2/results/xai_case_ids.csv` (`image_id`, `grupo`, `sexo`, `idade_meses`, `erro_abs`). Mapas só depois desse CSV existir.
+
+## O que anotar em cada figura
+
+- contorno aproximado do **carpo** e das **epífises** visíveis;
+- se o mapa cai nessas estruturas, na diáfise, na borda do colimador, em texto/etiqueta ou no fundo;
+- se CNN, ViT e o modelo congelado concordam.
+
+Atalhos a procurar: marcadores de texto, dispositivos, borda preta do colimador, lado da mão, diferença de exposição entre faixas etárias (DeGrave et al., 2021).
