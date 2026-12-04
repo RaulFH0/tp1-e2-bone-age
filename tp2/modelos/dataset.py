@@ -6,12 +6,45 @@ import numpy as np
 import pandas as pd
 import torch
 
-from PIL import Image
+from PIL import Image, ImageOps
 from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
-from torchvision.transforms import InterpolationMode
 
 from .reproducibility import seed_worker, make_generator
+
+
+
+class LetterboxResize:
+    """Redimensiona preservando a proporcao anatomica."""
+
+    def __init__(self, size):
+        self.size = int(size)
+
+    def __call__(self, image):
+
+        width, height = image.size
+
+        scale = self.size / max(width, height)
+
+        new_width = max(1, round(width * scale))
+        new_height = max(1, round(height * scale))
+
+        image = image.resize(
+            (new_width, new_height),
+            resample=Image.Resampling.BICUBIC,
+        )
+
+        left = (self.size - new_width) // 2
+        top = (self.size - new_height) // 2
+
+        right = self.size - new_width - left
+        bottom = self.size - new_height - top
+
+        return ImageOps.expand(
+            image,
+            border=(left, top, right, bottom),
+            fill=0,
+        )
 
 
 def build_transforms(
@@ -29,11 +62,7 @@ def build_transforms(
     image_size = preprocessing["image_size"]
 
     operations = [
-        transforms.Resize(
-            (image_size, image_size),
-            interpolation=InterpolationMode.BICUBIC,
-            antialias=True,
-        )
+        LetterboxResize(image_size)
     ]
 
     if training and augmentation is not None:
