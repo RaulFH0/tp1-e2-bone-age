@@ -170,6 +170,8 @@ def train_one_epoch(
 
     total_loss = 0.0
     total_samples = 0
+    optimizer_steps = 0
+    skipped_steps = 0
 
     use_amp = (
         mixed_precision
@@ -215,8 +217,18 @@ def train_one_epoch(
             )
 
         scaler.scale(loss).backward()
+
+        previous_scale = scaler.get_scale()
+
         scaler.step(optimizer)
         scaler.update()
+
+        current_scale = scaler.get_scale()
+
+        if current_scale < previous_scale:
+            skipped_steps += 1
+        else:
+            optimizer_steps += 1
 
         batch_size = targets.size(0)
 
@@ -229,7 +241,11 @@ def train_one_epoch(
     if total_samples == 0:
         raise ValueError("Treino vazio.")
 
-    return total_loss / total_samples
+    return (
+        total_loss / total_samples,
+        optimizer_steps,
+        skipped_steps,
+    )
 
 
 @torch.no_grad()
@@ -366,6 +382,7 @@ def fit(
 
     scaler = torch.amp.GradScaler(
         "cuda",
+        init_scale=1024.0,
         enabled=(
             mixed_precision
             and device.type == "cuda"
@@ -402,7 +419,7 @@ def fit(
                 epochs,
             )
 
-        train_mae = train_one_epoch(
+        train_mae, optimizer_steps, skipped_steps = train_one_epoch(
             model=model,
             loader=train_loader,
             optimizer=optimizer,
@@ -421,6 +438,9 @@ def fit(
         record = {
             "epoch": epoch + 1,
             "train_mae": train_mae,
+            "optimizer_steps": optimizer_steps,
+            "skipped_steps": skipped_steps,
+            "amp_scale": scaler.get_scale(),
             "dev_mae": metrics["mae"],
             "dev_rmse": metrics["rmse"],
             "lr_backbone": optimizer.param_groups[0]["lr"],
@@ -459,7 +479,13 @@ def fit(
             f"Dev MAE: {metrics['mae']:.4f}"
         )
 
-        if scheduler is not None:
+        print(
+            f"Optimizer steps: {optimizer_steps} | "
+            f"Skipped steps: {skipped_steps} | "
+            f"AMP scale: {scaler.get_scale()}"
+        )
+
+        if scheduler is not None and optimizer_steps > 0:
             scheduler.step()
 
         with open(
@@ -474,6 +500,11 @@ def fit(
                 indent=2,
             )
 
+    if sum(r["optimizer_steps"] for r in history) == 0:
+        raise RuntimeError(
+            "Nenhuma atualizacao do otimizador realizada."
+        )
+
     summary = {
         "config_id": config_id,
         "seed": seed,
@@ -486,6 +517,13 @@ def fit(
         "lr_backbone": lr_backbone,
         "weight_decay": weight_decay,
         "mixed_precision": mixed_precision,
+        "amp_initial_scale": 1024.0,
+        "optimizer_steps_total": sum(
+            r["optimizer_steps"] for r in history
+        ),
+        "skipped_steps_total": sum(
+            r["skipped_steps"] for r in history
+        ),
         "warmup_epochs": warmup_epochs,
         "optimizer": "AdamW",
         "loss": "L1Loss",
