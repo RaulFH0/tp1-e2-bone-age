@@ -1,0 +1,13 @@
+# Ambiente Kaggle validado em 04/12/2026
+torch==2.11.0
+torchvision==0.26.0
+numpy==2.1.3
+pandas==2.3.3
+
+# Dependencias adicionais a validar
+Pillow
+PyYAML
+tqdm
+timm
+transformers
+pytest

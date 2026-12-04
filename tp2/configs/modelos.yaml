@@ -1,0 +1,69 @@
+# TP2 - Equipe E2
+# Configuracoes experimentais preliminares
+
+project: tp2_bone_age
+
+task:
+  type: regression
+  target: bone_age
+  unit: months
+  primary_metric: mae
+
+reproducibility:
+  seeds: [42, 123, 2026]
+
+data:
+  image_size: 224
+  channels: 3
+  train_manifest: null
+  dev_manifest: null
+  final_manifest: null
+  augmentation_policy: null
+
+training:
+  batch_size: 16
+  epochs: 20
+  num_workers: 2
+  optimizer: adamw
+  loss: l1
+  weight_decay: 0.0001
+  learning_rate_head: 0.001
+  learning_rate_backbone: 0.00001
+  mixed_precision: true
+
+models:
+  cnn:
+    architecture: resnet18
+    pretrained: true
+
+  vit:
+    architecture: vit_b_16
+    pretrained: true
+
+  dinov2:
+    architecture: dinov2_vits14
+    pretrained: true
+
+strategies:
+  frozen:
+    freeze_backbone: true
+    scheduler: none
+
+  ft_constant:
+    freeze_backbone: false
+    scheduler: none
+
+  ft_scheduler:
+    freeze_backbone: false
+    scheduler: cosine_with_warmup
+
+  ft_gradual:
+    freeze_backbone: false
+    gradual_unfreezing: true
+    scheduler: cosine_with_warmup
+
+output:
+  development_csv: predictions_dev.csv
+  final_csv: predictions_final.csv
+  save_checkpoints: true
+  save_training_logs: true
