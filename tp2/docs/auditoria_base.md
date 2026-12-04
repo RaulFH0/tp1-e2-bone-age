@@ -1,4 +1,4 @@
-﻿# Auditoria inicial da base RSNA - TP2
+# Auditoria inicial da base RSNA - TP2
 
 Data: 04/12/2026
 
@@ -47,7 +47,7 @@ https://www.kaggle.com/datasets/kmader/rsna-bone-age
 - Colunas: Case ID, Sex
 - Rotulos de idade ossea: indisponiveis no CSV
 - Sobreposicao de IDs PNG com treinamento: 0
-- Correspondencia CSV/PNG: pendente de verificacao
+- Correspondencia CSV/PNG: 200 de 200 (100%)
 
 ## Limitacoes
 
@@ -60,3 +60,17 @@ O protocolo definitivo de avaliacao depende da confirmacao
 do integrante responsavel pelos dados.
 
 Nenhum resultado de treinamento cientifico foi produzido nesta etapa.
+
+
+## Auditoria complementar do teste
+
+- IDs unicos no CSV: 200
+- IDs unicos nos PNGs: 200
+- Correspondencias: 200
+- IDs sem imagem: 0
+- Imagens sem registro: 0
+- IDs duplicados: 0
+- Rotulos de idade ossea: indisponiveis
+
+A avaliacao quantitativa desse conjunto depende do acesso
+aos rotulos ou de um mecanismo oficial de submissicao.
