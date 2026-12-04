@@ -207,3 +207,36 @@ def count_parameters(model):
         "trainable": trainable,
         "frozen": total - trainable,
     }
+
+def initialize_regression_head(
+    model,
+    target_mean,
+):
+    """Inicializa a regressao na media dos rotulos de treino."""
+
+    target_mean = float(target_mean)
+
+    if not torch.isfinite(
+        torch.tensor(target_mean)
+    ):
+        raise ValueError(
+            "Media dos rotulos invalida."
+        )
+
+    if target_mean < 0:
+        raise ValueError(
+            "Media de idade negativa."
+        )
+
+    with torch.no_grad():
+
+        nn.init.normal_(
+            model.head.weight,
+            mean=0.0,
+            std=0.01,
+        )
+
+        nn.init.constant_(
+            model.head.bias,
+            target_mean,
+        )

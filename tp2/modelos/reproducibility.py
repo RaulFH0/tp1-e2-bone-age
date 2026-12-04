@@ -1,4 +1,4 @@
-"""Utilitarios de reprodutibilidade dos experimentos do TP2."""
+﻿"""Utilitarios de reprodutibilidade dos experimentos do TP2."""
 
 import os
 import random
@@ -28,7 +28,7 @@ def set_seed(seed: int) -> None:
 
     torch.use_deterministic_algorithms(
         True,
-        warn_only=True
+        warn_only=False
     )
 
 

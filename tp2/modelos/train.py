@@ -9,7 +9,10 @@ import torch
 from torch import nn
 from tqdm.auto import tqdm
 
-from .architectures import count_parameters
+from .architectures import (
+    count_parameters,
+    initialize_regression_head,
+)
 from .reproducibility import get_environment
 
 
@@ -328,6 +331,17 @@ def fit(
     )
 
     model = model.to(device)
+    # Inicializacao baseada exclusivamente
+    # nos rotulos do conjunto de treinamento.
+
+    target_mean = float(
+        train_loader.dataset.df["bone_age"].mean()
+    )
+
+    initialize_regression_head(
+        model,
+        target_mean,
+    )
 
     if strategy in ("frozen", "ft_gradual"):
         model.freeze_backbone()
@@ -486,6 +500,8 @@ def fit(
         "device": str(device),
         "environment": get_environment(),
         "checkpoint": str(checkpoint_path),
+        "head_initialization": "training_target_mean",
+        "training_target_mean": target_mean,
     }
 
     if device.type == "cuda":
