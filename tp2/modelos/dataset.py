@@ -11,6 +11,7 @@ from torch.utils.data import Dataset, DataLoader
 from torchvision import transforms
 
 from .reproducibility import seed_worker, make_generator
+from .augmentation_adapter import FelipeAugmentation
 
 
 
@@ -65,8 +66,14 @@ def build_transforms(
         LetterboxResize(image_size)
     ]
 
+    contextual_augmentation = None
+
     if training and augmentation is not None:
-        operations.append(augmentation)
+
+        if isinstance(augmentation, FelipeAugmentation):
+            contextual_augmentation = augmentation
+        else:
+            operations.append(augmentation)
 
     operations.extend([
         transforms.ToTensor(),
@@ -77,7 +84,10 @@ def build_transforms(
         ),
     ])
 
-    return transforms.Compose(operations)
+    pipeline = transforms.Compose(operations)
+    pipeline.contextual_augmentation = contextual_augmentation
+
+    return pipeline
 
 
 class BoneAgeDataset(Dataset):
@@ -171,6 +181,17 @@ class BoneAgeDataset(Dataset):
                 f"Exemplos: {missing_files[:5]}"
             )
 
+    def set_epoch(self, epoch):
+
+        contextual = getattr(
+            self.transform,
+            "contextual_augmentation",
+            None,
+        )
+
+        if contextual is not None:
+            contextual.set_epoch(epoch)
+
     def __len__(self):
 
         return len(self.df)
@@ -186,7 +207,30 @@ class BoneAgeDataset(Dataset):
             image = source.convert("L").convert("RGB")
 
         if self.transform is not None:
-            image = self.transform(image)
+
+            contextual = getattr(
+                self.transform,
+                "contextual_augmentation",
+                None,
+            )
+
+            if contextual is None:
+
+                image = self.transform(image)
+
+            else:
+
+                operations = self.transform.transforms
+
+                image = operations[0](image)
+
+                image = contextual(
+                    image,
+                    image_id=row["image_id"],
+                )
+
+                for operation in operations[1:]:
+                    image = operation(image)
 
         sample = {
             "image": image,

@@ -407,6 +407,9 @@ def fit(
 
     for epoch in range(epochs):
 
+        if hasattr(train_loader.dataset, "set_epoch"):
+            train_loader.dataset.set_epoch(epoch)
+
         epoch_start = time.perf_counter()
 
         model.train()
