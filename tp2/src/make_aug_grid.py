@@ -80,9 +80,14 @@ def build_grid(samples: list[tuple[str, Image.Image]], seed: int) -> plt.Figure:
                 ax.set_title(label, fontsize=11)
             if j == 0:
                 ax.set_ylabel(image_id, fontsize=8)
+    synthetic = any(image_id.startswith("sintetica_") for image_id, _ in samples)
+    source = (
+        "Imagens sintéticas (teste do pipeline, não são da base RSNA)."
+        if synthetic
+        else "Imagens da base RSNA (conjunto de treino)."
+    )
     fig.suptitle(
-        "Políticas de aumento (somente treino). Sem espelhamento. "
-        "Imagens sintéticas se --image-dir não for informado.",
+        f"Políticas de aumento (somente treino). Sem espelhamento. {source}",
         fontsize=10,
     )
     fig.tight_layout()
