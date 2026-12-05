@@ -103,3 +103,58 @@ for part in 1 2; do
   python -m zipfile -e "$VALIDATION_ZIPS/Bone Age Validation Set/boneage-validation-dataset-$part.zip" "$IMAGE_ROOT"
 done
 ```
+
+## Divisão interna do treino oficial
+
+Use [splits/internal_seed42.csv](splits/internal_seed42.csv) para reproduzir a
+divisão interna. A lista foi extraída dos manifestos `train_internal.csv` e
+`dev_internal.csv` e tem apenas as colunas `image_id` e `split`. Ela reúne
+11.350 IDs em `train_internal` e 1.261 em `dev_internal`.
+
+Cruze a lista com o manifesto de treino oficial por `image_id`, usando o ID
+original sem extensão. Use `split == "train_internal"` para ajustar os modelos
+e `split == "dev_internal"` para avaliá-los durante o desenvolvimento. Confira
+se cada ID corresponde a uma única imagem no manifesto e se os dois grupos
+mantêm as contagens acima. A lista já fixa a divisão, sem novo sorteio.
+
+### Seleção de casos de XAI
+
+Cruze as previsões de desenvolvimento com os IDs de `dev_internal` e com a
+idade de referência (`bone_age`) pelo `image_id`. Para uma configuração e
+semente fixas, calcule o erro absoluto em meses. Para ilustrar acertos e erros,
+selecione casos entre os menores e maiores erros, usando a ordem numérica de
+`image_id` para desempatar. Registre os IDs escolhidos, a configuração, a
+semente e o critério de seleção para repetir a análise ou comparar as
+explicações dos mesmos casos entre modelos.
+
+### Origem da divisão
+
+O gerador divide os 12.611 registros de `train_official.csv` em
+`train_internal.csv` (11.350 imagens) e `dev_internal.csv` (1.261 imagens).
+Os CSVs preservam `image_id,image_path,bone_age`, os caminhos relativos e a
+idade em meses. O `train.csv` do ZIP de anotações fornece o campo `male`
+pelo ID de imagem.
+
+O script ordena numericamente por ID antes do sorteio e usa a semente 42.
+Reutiliza as faixas de [src/01_split_data.py](../src/01_split_data.py)
+em meses: `[0,72)`, `[72,132)`, `[132,192)` e `[192,240)`. Distribui
+as vagas de desenvolvimento proporcionalmente por faixa e sexo. Após o
+arredondamento para baixo, atribui as vagas restantes aos maiores restos,
+desempatando por faixa e pelo valor de `male`. Cada CSV sai em ordem de ID.
+
+Execute a partir da raiz da pasta de trabalho:
+
+```powershell
+python tp2/generate_internal_split.py --train-manifest 'data/raw/tp2/manifests/train_official.csv' --annotations-zip 'C:\Users\Carlim\Documents\TP2\Bases-TP1\Bone+Age+Training+Set+Annotations.zip'
+```
+
+Ajuste `--train-manifest` se o manifesto estiver em outra pasta de trabalho.
+Os resultados ficam em `data/raw/tp2/manifests` por padrão, sob a regra de
+exclusão do Git para `data/raw/`. Use `--output-dir` para mudar o destino.
+O relatório mostra as contagens, a cobertura por ID e a distribuição por
+faixa e sexo.
+
+O `train.csv` oficial contém `id,boneage,male` e o ZIP de imagens de treino
+contém os PNGs identificados por imagem. Nos arquivos de treino inspecionados
+não há chave documentada de paciente. A divisão foi conferida por imagem e a
+independência por paciente não pôde ser verificada.
