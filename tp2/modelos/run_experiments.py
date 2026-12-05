@@ -1,6 +1,7 @@
-﻿"""Automatizacao dos experimentos de regressao do TP2."""
+"""Automatizacao dos experimentos de regressao do TP2."""
 
 import gc
+import copy
 import json
 import hashlib
 import subprocess
@@ -10,6 +11,7 @@ import pandas as pd
 import torch
 
 from .architectures import build_model
+from .augmentation_adapter import FelipeAugmentation
 
 from .dataset import (
     BoneAgeDataset,
@@ -59,7 +61,41 @@ def run_experiment(
     weight_decay=1e-4,
     mixed_precision=True,
     device="cuda:0",
+    phase="development",
 ):
+
+    if phase not in ("development", "refit"):
+        raise ValueError("Fase experimental invalida.")
+
+    if phase == "development":
+
+        if dev_manifest is None:
+            raise ValueError(
+                "Desenvolvimento exige dev_manifest."
+            )
+
+        if run_final or final_manifest is not None:
+            raise ValueError(
+                "Conjunto final reservado durante desenvolvimento."
+            )
+
+    if phase == "refit" and dev_manifest is not None:
+        raise ValueError(
+            "Retreinamento exige dev_manifest=None."
+        )
+
+    if augmentation is not None:
+
+        augmentation = copy.deepcopy(augmentation)
+
+        if isinstance(augmentation, FelipeAugmentation):
+            augmentation.seed = int(seed)
+            augmentation.set_epoch(0)
+
+            if augmentation.policy != augmentation_id:
+                raise ValueError(
+                    "ID de augmentation divergente da politica."
+                )
 
     if not augmentation_id.replace("_", "").isalnum():
         raise ValueError("ID de augmentation invalido.")
@@ -81,7 +117,7 @@ def run_experiment(
         f"{image_size}_{augmentation_id}"
     )
 
-    output_dir = Path(output_dir)
+    output_dir = Path(output_dir) / phase
 
     run_dir = (
         output_dir
@@ -121,17 +157,19 @@ def run_experiment(
         require_labels=True,
     )
 
-    dev_dataset = BoneAgeDataset(
-        manifest=dev_manifest,
-        image_root=image_root,
-        transform=eval_transform,
-        require_labels=True,
-    )
+    dev_dataset = None
+    datasets = [train_dataset]
 
-    datasets = [
-        train_dataset,
-        dev_dataset,
-    ]
+    if dev_manifest is not None:
+
+        dev_dataset = BoneAgeDataset(
+            manifest=dev_manifest,
+            image_root=image_root,
+            transform=eval_transform,
+            require_labels=True,
+        )
+
+        datasets.append(dev_dataset)
 
     final_dataset = None
 
@@ -155,13 +193,17 @@ def run_experiment(
         num_workers=num_workers,
     )
 
-    dev_loader = build_dataloader(
-        dev_dataset,
-        batch_size=batch_size,
-        training=False,
-        seed=seed,
-        num_workers=num_workers,
-    )
+    dev_loader = None
+
+    if dev_dataset is not None:
+
+        dev_loader = build_dataloader(
+            dev_dataset,
+            batch_size=batch_size,
+            training=False,
+            seed=seed,
+            num_workers=num_workers,
+        )
 
     run_dir.mkdir(
         parents=True,
@@ -174,6 +216,13 @@ def run_experiment(
         "strategy": strategy,
         "seed": seed,
         "git_commit": git_commit(),
+        "phase": phase,
+        "preprocessing": model.preprocessing,
+        "checkpoint_selection": (
+            "last_epoch"
+            if phase == "refit"
+            else "best_dev_mae"
+        ),
         "weights_id": model.weights_id,
         "image_size": image_size,
         "batch_size": batch_size,
@@ -187,11 +236,17 @@ def run_experiment(
         "augmentation": repr(augmentation),
         "device": device,
         "train_manifest": str(train_manifest),
-        "dev_manifest": str(dev_manifest),
+        "dev_manifest": (
+            str(dev_manifest) if dev_manifest else None
+        ),
         "train_manifest_sha256": file_hash(train_manifest),
-        "dev_manifest_sha256": file_hash(dev_manifest),
+        "dev_manifest_sha256": (
+            file_hash(dev_manifest) if dev_manifest else None
+        ),
         "train_images": len(train_dataset),
-        "dev_images": len(dev_dataset),
+        "dev_images": (
+            len(dev_dataset) if dev_dataset is not None else 0
+        ),
         "final_manifest": (
             str(final_manifest)
             if final_manifest else None
@@ -212,7 +267,11 @@ def run_experiment(
     print("CONFIGURACAO:", config_id)
     print("SEMENTE:", seed)
     print("TREINO:", len(train_dataset))
-    print("DESENVOLVIMENTO:", len(dev_dataset))
+    print("FASE:", phase)
+    print(
+        "DESENVOLVIMENTO:",
+        len(dev_dataset) if dev_dataset is not None else 0
+    )
     print("=" * 60)
 
     summary = fit(
@@ -231,18 +290,20 @@ def run_experiment(
         mixed_precision=mixed_precision,
     )
 
-    dev_predictions = predict(
-        model=model,
-        loader=dev_loader,
-        device=device,
-        config_id=config_id,
-        seed=seed,
-    )
+    if dev_loader is not None:
 
-    export_predictions(
-        dev_predictions,
-        run_dir / "predictions_dev.csv",
-    )
+        dev_predictions = predict(
+            model=model,
+            loader=dev_loader,
+            device=device,
+            config_id=config_id,
+            seed=seed,
+        )
+
+        export_predictions(
+            dev_predictions,
+            run_dir / "predictions_dev.csv",
+        )
 
     if run_final:
 

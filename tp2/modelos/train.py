@@ -98,7 +98,7 @@ def configure_gradual_unfreezing(
 
     backbone = model.backbone
 
-    if model.architecture == "resnet18":
+    if model.architecture in ("resnet18", "resnet18_medical"):
 
         stages = [
             backbone.layer4,
@@ -314,7 +314,15 @@ def fit(
     warmup_epochs=2,
 ):
 
-    """Treina e salva o melhor modelo pelo MAE."""
+    """Treina com selecao por MAE ou epocas fixas."""
+
+    fixed_epochs = dev_loader is None
+
+    checkpoint_selection = (
+        "last_epoch"
+        if fixed_epochs
+        else "best_dev_mae"
+    )
 
     if epochs < 1:
         raise ValueError("Numero de epocas invalido.")
@@ -391,11 +399,15 @@ def fit(
 
     history = []
 
-    best_mae = float("inf")
+    best_mae = None if fixed_epochs else float("inf")
     best_epoch = None
 
     checkpoint_path = (
-        output_dir / "best_model.pt"
+        output_dir / (
+            "last_model.pt"
+            if fixed_epochs
+            else "best_model.pt"
+        )
     )
 
     if device.type == "cuda":
@@ -432,10 +444,15 @@ def fit(
             mixed_precision=mixed_precision,
         )
 
-        metrics = evaluate(
-            model,
-            dev_loader,
-            device,
+        if optimizer_steps == 0:
+            raise RuntimeError(
+                f"Nenhuma atualizacao na epoca {epoch + 1}."
+            )
+
+        metrics = (
+            {"mae": None, "rmse": None}
+            if fixed_epochs
+            else evaluate(model, dev_loader, device)
         )
 
         record = {
@@ -456,7 +473,13 @@ def fit(
 
         history.append(record)
 
-        if metrics["mae"] < best_mae:
+        should_save = (
+            epoch == epochs - 1
+            if fixed_epochs
+            else metrics["mae"] < best_mae
+        )
+
+        if should_save:
 
             best_mae = metrics["mae"]
             best_epoch = epoch + 1
@@ -472,15 +495,20 @@ def fit(
                     "strategy": strategy,
                     "epoch": best_epoch,
                     "dev_mae": best_mae,
+                    "checkpoint_selection": checkpoint_selection,
                 },
                 checkpoint_path,
             )
 
-        print(
+        message = (
             f"Epoca {epoch + 1}/{epochs} | "
-            f"Treino MAE: {train_mae:.4f} | "
-            f"Dev MAE: {metrics['mae']:.4f}"
+            f"Treino MAE: {train_mae:.4f}"
         )
+
+        if not fixed_epochs:
+            message += f" | Dev MAE: {metrics['mae']:.4f}"
+
+        print(message)
 
         print(
             f"Optimizer steps: {optimizer_steps} | "
@@ -531,9 +559,14 @@ def fit(
         "optimizer": "AdamW",
         "loss": "L1Loss",
         "best_epoch": best_epoch,
+        "selected_epoch": best_epoch,
+        "checkpoint_selection": checkpoint_selection,
+        "phase": "refit" if fixed_epochs else "development",
         "best_dev_mae": best_mae,
         "train_images": len(train_loader.dataset),
-        "dev_images": len(dev_loader.dataset),
+        "dev_images": (
+            0 if fixed_epochs else len(dev_loader.dataset)
+        ),
         "batch_size": train_loader.batch_size,
         "duration_seconds": (
             time.perf_counter() - start_time
