@@ -18,7 +18,7 @@ A RSNA Bone Age não publica caixas do carpo. A checagem quantitativa de pointin
 Os IDs de XAI em desenvolvimento usam **somente** `split = dev_internal` do arquivo
 `tp2/splits/internal_seed42.csv` (1.261 imagens, as mesmas do Raul). A validação
 oficial fica reservada para a avaliação final e **não** entra na seleção de
-desenvolvimento. A lista congelada do pool está em `tp2/results/xai_dev_pool_ids.csv`.
+desenvolvimento. A lista congelada do pool está em `tp2/splits/xai_dev_pool_ids.csv`.
 
 ```bash
 python tp2/src/select_xai_cases.py \
