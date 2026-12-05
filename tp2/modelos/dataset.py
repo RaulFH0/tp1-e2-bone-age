@@ -12,6 +12,7 @@ from torchvision import transforms
 
 from .reproducibility import seed_worker, make_generator
 from .augmentation_adapter import FelipeAugmentation
+from .image_cache import load_cached_image
 
 
 
@@ -202,11 +203,21 @@ class BoneAgeDataset(Dataset):
 
         path = self.resolve_path(row["image_path"])
 
-        with Image.open(path) as source:
+        operations = getattr(
+            self.transform,
+            "transforms",
+            None,
+        )
 
-            image = source.convert("L").convert("RGB")
+        if (
+            operations
+            and isinstance(operations[0], LetterboxResize)
+        ):
 
-        if self.transform is not None:
+            image = load_cached_image(
+                path,
+                operations[0],
+            )
 
             contextual = getattr(
                 self.transform,
@@ -214,23 +225,22 @@ class BoneAgeDataset(Dataset):
                 None,
             )
 
-            if contextual is None:
-
-                image = self.transform(image)
-
-            else:
-
-                operations = self.transform.transforms
-
-                image = operations[0](image)
-
+            if contextual is not None:
                 image = contextual(
                     image,
                     image_id=row["image_id"],
                 )
 
-                for operation in operations[1:]:
-                    image = operation(image)
+            for operation in operations[1:]:
+                image = operation(image)
+
+        else:
+
+            with Image.open(path) as source:
+                image = source.convert("L").convert("RGB")
+
+            if self.transform is not None:
+                image = self.transform(image)
 
         sample = {
             "image": image,
