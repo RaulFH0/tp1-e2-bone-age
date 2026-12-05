@@ -158,3 +158,52 @@ O `train.csv` oficial contém `id,boneage,male` e o ZIP de imagens de treino
 contém os PNGs identificados por imagem. Nos arquivos de treino inspecionados
 não há chave documentada de paciente. A divisão foi conferida por imagem e a
 independência por paciente não pôde ser verificada.
+
+## Baselines do TP1 no treino oficial
+
+- `media_treino_tp1` prevê a média das idades do conjunto usado para ajuste,
+  conforme `run_family` em [src/11_test_evaluation.py](../src/11_test_evaluation.py).
+- `hog_gb_tp1` usa o [pré-processamento comum do TP1](../src/image_preprocessing.py)
+  (cinza, 224×224, Lanczos, pixels em [0, 1]) e os parâmetros de
+  [src/02_hog_baseline.py](../src/02_hog_baseline.py) (9 orientações, células
+  16×16, blocos 2×2 e vetor de atributos). O atributo `male` é concatenado
+  como 0 ou 1. O `StandardScaler` ajustado no treino e o
+  `GradientBoostingRegressor` com 300 árvores, profundidade 3, taxa de
+  aprendizado 0,05 e semente 42 vêm de
+  [src/11_test_evaluation.py](../src/11_test_evaluation.py).
+
+Execute a partir da raiz do repositório. Se ainda não tiver o ambiente do TP1,
+instale as dependências usadas pelos baselines nas versões de `requirements.txt`:
+
+```powershell
+python -m pip install Pillow==12.3.0 numpy==2.3.5 scipy==1.17.0 scikit-image==0.26.0 scikit-learn==1.8.0 joblib==1.5.3
+```
+
+O script usa
+`data/raw/tp2/manifests/train_official.csv` por padrão e lê os PNGs diretamente
+de `Bone+Age+Training+Set.zip`. Ele cruza os 12.611 IDs e idades com
+`train.csv` de `Bone+Age+Training+Set+Annotations.zip` para recuperar `male`.
+A pasta indicada em `--bases-dir` deve conter os dois ZIPs.
+
+### Teste de execução
+
+```powershell
+python -m tp2.run_baselines --bases-dir 'C:\Users\Carlim\Documents\TP2\Bases-TP1' --smoke
+```
+
+O teste ajusta e exporta previsões para os primeiros 24 IDs do manifesto de
+treino, com a configuração completa dos dois baselines. A saída
+`results/tp2/baselines_smoke.csv` tem 48 linhas de dados, duas por imagem.
+
+### Treino completo
+
+```powershell
+python -m tp2.run_baselines --bases-dir 'C:\Users\Carlim\Documents\TP2\Bases-TP1'
+```
+
+A execução completa ajusta os baselines com as 12.611 imagens e gera
+`results/tp2/baselines_train.csv`, com 25.222 previsões no próprio treino.
+Ambos os modos exportam previsões em meses no formato
+`image_id,config_id,seed,predicted_age_months`, com semente 42. São execuções
+de treino sem cálculo de métricas. A validação oficial fica reservada para
+uma etapa posterior.
