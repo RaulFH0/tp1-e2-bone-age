@@ -142,8 +142,8 @@ def build_model(
             for key, value in checkpoint.get("model_state", checkpoint).items()
         }
 
-        del state["fc.weight"]
-        del state["fc.bias"]
+        state.pop("fc.weight", None)
+        state.pop("fc.bias", None)
 
         backbone = resnet18(weights=None)
 
