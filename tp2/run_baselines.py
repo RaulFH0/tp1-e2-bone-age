@@ -7,6 +7,7 @@ from pathlib import Path
 from zipfile import BadZipFile, ZipFile
 
 import numpy as np
+from joblib import dump
 from skimage.feature import hog
 from sklearn.ensemble import GradientBoostingRegressor
 from sklearn.preprocessing import StandardScaler
@@ -100,18 +101,25 @@ def run(bases_dir, manifest_path, output_dir, smoke):
     with ZipFile(bases_dir / TRAIN_ARCHIVE) as archive:
         features = extract_features(archive, rows)
     # A mesma transformação do TP1, reutilizando a matriz de treino em memória.
-    features = StandardScaler(copy=False).fit_transform(features)
+    scaler = StandardScaler(copy=False)
+    features = scaler.fit_transform(features)
     model = GradientBoostingRegressor(
         n_estimators=300, max_depth=3, learning_rate=0.05, random_state=SEED
     )
     print("Ajustando Gradient Boosting no treino...", flush=True)
     model.fit(features, targets)
+    mean_age = float(targets.mean())
+    output_dir.mkdir(parents=True, exist_ok=True)
+    if not smoke:
+        artifact = output_dir / "baselines_train.joblib"
+        dump({"model": model, "scaler": scaler, "mean_age_months": mean_age}, artifact)
+        print(f"Artefato de treino: {artifact.resolve()}")
+
     predictions = {
-        "media_treino_tp1": np.full(len(rows), targets.mean()),
+        "media_treino_tp1": np.full(len(rows), mean_age),
         "hog_gb_tp1": model.predict(features),
     }
 
-    output_dir.mkdir(parents=True, exist_ok=True)
     destination = output_dir / filename
     with destination.open("w", encoding="utf-8", newline="") as stream:
         writer = csv.writer(stream, lineterminator="\n")
