@@ -160,3 +160,19 @@ ao protocolo experimental do TP2.
 
 A resolucao original de pre-treinamento nao foi
 confirmada nesta auditoria.
+
+### Restauracao do backbone RadiologyNET
+
+O checkpoint original foi recuperado com verificacao SHA256.
+
+O backbone reconstruido apresentou o SHA256:
+852a0f45a7125d353bbad3d733ad17476d234a3b5e3f3133983ca589e534bf97
+
+A igualdade dos 120 tensores foi verificada diretamente
+contra o checkpoint original, incluindo seus tipos de dados.
+
+A divergencia no hash do arquivo serializado nao implica
+divergencia nos parametros do modelo.
+
+O carregador reconhece ambos os hashes verificados,
+mantendo a protecao contra arquivos desconhecidos.
