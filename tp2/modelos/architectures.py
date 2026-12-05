@@ -139,7 +139,7 @@ def build_model(
 
         state = {
             key.removeprefix("model."): value
-            for key, value in checkpoint["model_state"].items()
+            for key, value in checkpoint.get("model_state", checkpoint).items()
         }
 
         del state["fc.weight"]
