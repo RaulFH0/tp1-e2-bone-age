@@ -78,3 +78,53 @@ para os candidatos investigados.
 ## Situacao experimental
 
 Nenhum modelo medico foi treinado ou avaliado nesta etapa.
+
+## Checkpoint RadiologyNET selecionado
+
+Arquitetura: ResNet-18.
+
+Fonte:
+https://github.com/AIlab-RITEH/RadiologyNET-TL-models
+
+### Arquivo original compactado
+
+- Nome: radiologynet_resnet18.tar.gz
+- Tamanho: 116.71 MiB
+- SHA256:
+  c8209161e349fcc2424b30e5d8e4036ce53afc7b2f1ad40caddaf505d7885a84
+
+### Checkpoint extraido
+
+- Nome: ResNet18.pth
+- Tamanho: 128.25 MiB
+- SHA256:
+  ab87b770bd69b321f5fd4a7db9f4d032638e5391c493a20ee5c2931aa51f7bdb
+
+### Backbone exportado
+
+- Nome: radiologynet_resnet18_backbone.pt
+- Tamanho: 42.71 MiB
+- SHA256:
+  b44d5b5613c828438c34d87a352fad80cc582dc62911d6e596a93d40ca2ce62c
+
+### Adaptacao para regressao
+
+- Remocao do prefixo model. dos parametros.
+- Remocao do classificador original de 36 classes.
+- Carregamento estrito dos parametros do backbone.
+- Nova cabeca linear de 512 caracteristicas para uma saida.
+- Inicializacao da regressao pela media dos rotulos de treino.
+- Verificacao SHA256 antes do carregamento.
+- Normalizacao explicita obrigatoria.
+
+### Limitacoes
+
+A procedencia documentada e a estrutura do checkpoint
+sao consistentes com o pre-treinamento RadiologyNET.
+
+A ausencia absoluta de sobreposicao de imagens nao
+foi comprovada.
+
+A normalizacao original ainda precisa ser confirmada.
+
+Nenhum resultado cientifico foi produzido com este modelo.

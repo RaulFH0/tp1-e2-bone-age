@@ -1,5 +1,10 @@
 """Arquiteturas pre-treinadas para regressao de idade ossea."""
 
+import os
+import json
+import hashlib
+from pathlib import Path
+
 import torch
 from torch import nn
 
@@ -92,6 +97,101 @@ def build_model(
         preprocessing = {
             "mean": list(weights.transforms().mean),
             "std": list(weights.transforms().std),
+            "image_size": image_size,
+        }
+
+    elif architecture == "resnet18_medical":
+
+        checkpoint_path = Path(
+            os.environ.get(
+                "TP2_MEDICAL_WEIGHTS",
+                "/kaggle/working/medical_weights/ResNet18.pth",
+            )
+        )
+
+        if not checkpoint_path.is_file():
+            raise FileNotFoundError(
+                f"Checkpoint medico ausente: {checkpoint_path}"
+            )
+
+        expected_hash = (
+            "ab87b770bd69b321f5fd4a7db9f4d0326"
+            "38e5391c493a20ee5c2931aa51f7bdb"
+        )
+
+        actual_hash = hashlib.sha256(
+            checkpoint_path.read_bytes()
+        ).hexdigest()
+
+        if actual_hash != expected_hash:
+            raise ValueError(
+                "Hash do checkpoint medico divergente."
+            )
+
+        checkpoint = torch.load(
+            checkpoint_path,
+            map_location="cpu",
+            weights_only=True,
+        )
+
+        state = {
+            key.removeprefix("model."): value
+            for key, value in checkpoint["model_state"].items()
+        }
+
+        del state["fc.weight"]
+        del state["fc.bias"]
+
+        backbone = resnet18(weights=None)
+
+        feature_dim = backbone.fc.in_features
+
+        backbone.fc = nn.Identity()
+
+        backbone.load_state_dict(
+            state,
+            strict=True,
+        )
+
+        weights_id = (
+            "RadiologyNET.ResNet18."
+            + actual_hash
+        )
+
+        normalization = os.environ.get(
+            "TP2_MEDICAL_NORMALIZATION"
+        )
+
+        if normalization is None:
+            raise ValueError(
+                "Normalizacao medica ainda nao definida."
+            )
+
+        normalization = json.loads(normalization)
+
+        mean = normalization["mean"]
+        std = normalization["std"]
+
+        if len(mean) != 3 or len(std) != 3:
+            raise ValueError(
+                "Normalizacao deve possuir tres canais."
+            )
+
+        if not torch.isfinite(
+            torch.tensor(mean + std)
+        ).all():
+            raise ValueError(
+                "Normalizacao contem valores invalidos."
+            )
+
+        if any(value <= 0 for value in std):
+            raise ValueError(
+                "Desvio-padrao deve ser positivo."
+            )
+
+        preprocessing = {
+            "mean": mean,
+            "std": std,
             "image_size": image_size,
         }
 
