@@ -13,11 +13,27 @@ Teste de sanidade: repetir o Grad-CAM com pesos da cabeça (e, se couber, da red
 
 A RSNA Bone Age não publica caixas do carpo. A checagem quantitativa de pointing game fica para um subconjunto anotado à mão (carpo e epífises do rádio, da ulna e dos metacarpianos), sem pretender cobertura clínica.
 
+## Conjunto de desenvolvimento (lista fixa do Daniel)
+
+Os IDs de XAI em desenvolvimento usam **somente** `split = dev_internal` do arquivo
+`tp2/splits/internal_seed42.csv` (1.261 imagens, as mesmas do Raul). A validação
+oficial fica reservada para a avaliação final e **não** entra na seleção de
+desenvolvimento. A lista congelada do pool está em `tp2/results/xai_dev_pool_ids.csv`.
+
+```bash
+python tp2/src/select_xai_cases.py \
+  --predictions CAMINHO/preds.csv \
+  --labels CAMINHO/labels.csv \
+  --split-manifest tp2/splits/internal_seed42.csv \
+  --split dev_internal \
+  --out tp2/results/xai_case_ids.csv
+```
+
 ## Seleção, com previsões em mãos
 
 Arquivo de entrada: CSV do formato combinado + idade verdadeira e sexo.
 
-Para cada modelo comparado, no conjunto de **avaliação** (não no treino):
+Para cada modelo comparado, no conjunto de **desenvolvimento** (`dev_internal`, não no treino):
 
 | Grupo | Definição | k |
 |---|---|---|

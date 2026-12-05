@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import unittest
 from dataclasses import replace
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -11,7 +12,7 @@ from PIL import Image
 
 from tp2.src.augmentation import AUG_MAIN, augment_image, config_id, maybe_mixup, rng_for
 from tp2.src.export_predictions import to_prediction_frame
-from tp2.src.select_xai_cases import select_cases
+from tp2.src.select_xai_cases import filter_split, select_cases
 
 
 class TestAugmentation(unittest.TestCase):
@@ -66,6 +67,28 @@ class TestXaiSelection(unittest.TestCase):
         self.assertIn("erro", set(selected["grupo"]))
         self.assertIn("limiar", set(selected["grupo"]))
         self.assertGreaterEqual(selected["sexo"].nunique(), 2)
+
+    def test_filter_split_dev_internal(self) -> None:
+        preds = pd.DataFrame(
+            {
+                "image_id": [1, 2, 3, 4],
+                "predicted_age_months": [10.0, 20.0, 30.0, 40.0],
+            }
+        )
+        splits = pd.DataFrame(
+            {
+                "image_id": [1, 2, 3, 4],
+                "split": ["train_internal", "dev_internal", "dev_internal", "train_internal"],
+            }
+        )
+        path = Path("tp2/results/_tmp_split_test.csv")
+        path.parent.mkdir(parents=True, exist_ok=True)
+        splits.to_csv(path, index=False)
+        try:
+            filtered = filter_split(preds, path, "dev_internal")
+            self.assertEqual(sorted(filtered["image_id"].tolist()), [2, 3])
+        finally:
+            path.unlink(missing_ok=True)
 
 
 class TestExport(unittest.TestCase):
