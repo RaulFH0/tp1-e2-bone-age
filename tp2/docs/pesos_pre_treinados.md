@@ -1,4 +1,4 @@
-﻿# Pesos pre-treinados - TP2
+# Pesos pre-treinados - TP2
 
 ## Objetivo
 
@@ -125,6 +125,38 @@ sao consistentes com o pre-treinamento RadiologyNET.
 A ausencia absoluta de sobreposicao de imagens nao
 foi comprovada.
 
-A normalizacao original ainda precisa ser confirmada.
+A normalizacao original foi confirmada no codigo dos autores.
 
 Nenhum resultado cientifico foi produzido com este modelo.
+
+
+## Normalizacao RadiologyNET confirmada
+
+Repositorio de referencia:
+https://github.com/AIlab-RITEH/RadiologyNET-TL-models
+
+Commit consultado: 675e2d6.
+
+Arquivos de referencia:
+
+- pretraining/Utils/dataloader.py: linhas 223-226.
+- pretraining/Utils/models.py: linhas 619-626.
+- datasets/RSNA_PBA/Utils/models.py: linhas 291-298.
+
+Pre-processamento:
+
+- Conversao dos pixels para float32.
+- Escalonamento dos pixels por 255.
+- Replicacao da escala de cinza em tres canais.
+- Media: [0.485, 0.456, 0.406].
+- Desvio-padrao: [0.229, 0.224, 0.225].
+
+A normalizacao coincide com a utilizada pelos pesos
+ImageNet da ResNet-18, favorecendo uma comparacao
+controlada entre as origens de pre-treinamento.
+
+A resolucao de 224 pixels e o letterbox pertencem
+ao protocolo experimental do TP2.
+
+A resolucao original de pre-treinamento nao foi
+confirmada nesta auditoria.
