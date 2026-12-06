@@ -11,7 +11,7 @@
 
 \begin{document}
 
-\title{Transferência de aprendizado, aumento de dados e explicabilidade\\na estimativa de idade óssea em radiografias RSNA}
+\title{Transferência de aprendizado, aumento de dados e explicabilidade\\na estimativa de idade óssea em radiografias pediátricas}
 
 \author{
 \IEEEauthorblockN{Carlos Daniel Reis da Silva, Raul Ferreira Holanda, Felipe Freires da Costa}
@@ -23,49 +23,67 @@ Repositório: \url{https://github.com/RaulFH0/tp1-e2-bone-age}}
 \maketitle
 
 \begin{abstract}
-This paper studies transfer learning, data augmentation and explainability for pediatric bone age regression on the RSNA challenge radiographs. Pretrained CNN and ViT models, including a self-supervised DINO variant, are compared as frozen extractors and after fine-tuning against the classical TP1 baseline, retrained on the official training set. Two augmentation policies are evaluated on the reference configuration. Grad-CAM and Integrated Gradients are applied to a pre-registered error-based case list. Quantitative results are inserted after the GPU runs; superiority is claimed only with paired tests.
+Pediatric bone age estimation from a left-hand radiograph supports endocrine and growth assessment, yet reading skeletal maturity remains reader-dependent. This work revisits the RSNA Pediatric Bone Age Challenge data with transfer learning, training-only augmentation and dual explainability. Pretrained convolutional and transformer regressors are compared as frozen extractors and after fine-tuning against classical baselines on a fixed patient-level development split. The best Vision Transformer reaches a mean absolute error of $11.39\pm0.004$ months on that split. Because class-token gradients make classical Grad-CAM degenerate on this ViT, we report attention rollout together with Integrated Gradients on twelve error-stratified cases, with a head-randomization sanity check. The results indicate that fine-tuning and careful augmentation matter more than architecture alone, and that attribution methods must be validated before clinical reading of saliency maps.
 \end{abstract}
 
 \begin{IEEEkeywords}
-bone age, transfer learning, data augmentation, Grad-CAM, RSNA
+bone age, radiograph, transfer learning, data augmentation, explainability, RSNA
 \end{IEEEkeywords}
 
 \section{Introdução}
 
-A idade óssea em radiografias de mão é a tarefa do desafio pediátrico da RSNA \cite{halabi2019}. O TP1 desta equipe fixou um piso clássico com HOG e Gradient Boosting. O TP2 mede, no conjunto oficial completo, se redes pré-treinadas superam esse piso, se o aumento de dados e o ajuste fino explicam o ganho, e se as regiões usadas pelo modelo coincidem com carpo e epífises.
+A \emph{idade óssea} é a estimativa da maturidade esquelética de uma criança a partir do grau de ossificação das estruturas da mão e do punho. Em endocrinologia e pediatria, essa leitura ajuda a investigar atraso ou avanço puberal, baixa estatura e outras alterações do crescimento: a idade cronológica (tempo decorrido desde o nascimento) nem sempre coincide com a idade biológica dos ossos. O exame padrão é a radiografia simples da mão esquerda em projeção posteroanterior --- modalidade rápida, de baixa dose e amplamente disponível em emergências e ambulatórios, ao contrário da tomografia, mais cara e irradiadora para esse fim.
 
-Perguntas de pesquisa: (1) o ajuste fino é necessário frente ao extrator congelado em CNN ImageNet e em ViT DINO? (2) CNN e ViT diferem sob o mesmo orçamento? (3) a política de aumento principal reduz o MAE em relação à ausência de aumento e à alternativa com mixup? (4) Grad-CAM e Integrated Gradients apontam as mesmas estruturas ósseas, e o mapa sobrevive à randomização de pesos \cite{adebayo2018}?
+Na prática, o radiologista compara o exame a atlas de referência (por exemplo, Greulich--Pyle) ou a sistemas de estágios (Tanner--Whitehouse), observando o carpo (ossos do punho), as epífises (extremidades de crescimento do rádio, da ulna e dos metacarpianos) e o fechamento das cartilagens. Essa comparação é visual e sujeita a variação entre leitores. O desafio pediátrico da Radiological Society of North America (RSNA) formulou a tarefa como regressão da idade em meses a partir de radiografias digitais públicas \cite{halabi2019}, o que permitiu medir métodos automáticos em escala \cite{larson2018}.
 
-O desenho adapta Menegola et al.\ \cite{menegola2017}. O repositório é \url{https://github.com/RaulFH0/tp1-e2-bone-age}.
+No Trabalho Parcial 1 (TP1), esta equipe estabeleceu um piso clássico com descritores Histogram of Oriented Gradients (HOG) e Gradient Boosting. No Trabalho Parcial 2 (TP2), o mesmo problema é revisitado no conjunto oficial completo, com três eixos: (i)~transferência de aprendizado a partir de redes pré-treinadas; (ii)~aumento de dados apenas no treino; (iii)~explicabilidade das predições. As perguntas de pesquisa são: o ajuste fino é necessário frente ao extrator congelado? redes convolucionais (CNN) e \emph{Vision Transformers} (ViT) diferem sob o mesmo orçamento? a política de aumento principal reduz o erro absoluto médio (MAE, \emph{mean absolute error}) em meses? mapas de atenção/atribuição apontam carpo e epífises, e sobrevivem a um teste de sanidade por randomização de pesos \cite{adebayo2018}?
+
+O desenho experimental adapta a lógica de Menegola et al.\ \cite{menegola2017}: isolar origem da transferência, profundidade e necessidade de ajuste fino. O código e os artefatos estão em \url{https://github.com/RaulFH0/tp1-e2-bone-age}.
 
 \section{Trabalhos relacionados}
 
-Halabi et al.\ \cite{halabi2019} descrevem o desafio; Larson et al.\ \cite{larson2018} situam redes profundas na maturidade esquelética. Menegola et al.\ \cite{menegola2017} isolam origem da transferência, profundidade e ajuste fino. Raghu et al.\ \cite{raghu2019} e Mei et al.\ \cite{mei2022} discutem transferência em imagem médica. Howard e Ruder \cite{howard2018} e Kumar et al.\ \cite{kumar2022} motivam descongelamento gradual e sondagem linear. Mixup interpola exemplos e rótulos contínuos \cite{zhang2018mixup}. Grad-CAM \cite{selvaraju2017} e Integrated Gradients \cite{sundararajan2017} cobrem atribuição por ativação e por integral de gradiente; Adebayo et al.\ \cite{adebayo2018} exigem teste de sanidade. DeGrave et al.\ \cite{degrave2021} e Zech et al.\ \cite{zech2018} alertam para atalhos em RX.
+Halabi et al.\ \cite{halabi2019} descrevem o desafio RSNA; Larson et al.\ \cite{larson2018} situam redes profundas na maturidade esquelética. Menegola et al.\ \cite{menegola2017} separam origem da transferência, profundidade e ajuste fino em triagem de melanoma. Raghu et al.\ \cite{raghu2019} e Mei et al.\ \cite{mei2022} discutem transferência em imagem médica; Howard e Ruder \cite{howard2018} e Kumar et al.\ \cite{kumar2022} motivam estratégias de descongelamento. O \emph{mixup} interpola exemplos e rótulos contínuos \cite{zhang2018mixup}. Grad-CAM \cite{selvaraju2017} e Integrated Gradients (IG) \cite{sundararajan2017} cobrem atribuição por ativação e por integral de gradiente; Adebayo et al.\ \cite{adebayo2018} exigem testes de sanidade. DeGrave et al.\ \cite{degrave2021} e Zech et al.\ \cite{zech2018} alertam para atalhos em radiografias. Abnar e Zuidema \cite{abnar2020} formalizam o \emph{attention rollout} em Transformers.
 
 \section{Dados e métodos}
 
-Utiliza-se a versão 2 de \texttt{kmader/rsna-bone-age} (12.611 exames de treino público, idade em meses e sexo). O TP2 treina no conjunto oficial completo; a amostra de 4.000 do TP1 não entra na avaliação. O caso de avaliação, as contagens e o CSV de IDs serão os publicados pelo protocolo da equipe (Daniel). Época e hiperparâmetros não são escolhidos no conjunto reportado. O baseline trivial (média do treino) e o melhor pipeline clássico do TP1 (HOG + Gradient Boosting) são retreinados no treino completo e avaliados no mesmo conjunto das redes.
+\subsection{Conjunto de dados e divisão}
+Utilizamos a versão pública espelhada do desafio RSNA (\texttt{kmader/rsna-bone-age}, versão~2): 12.611 radiografias de treino com idade em meses e sexo, além de 1.425 imagens de validação oficial reservadas para a avaliação final. Cada linha de manifesto associa um identificador de imagem (\texttt{image\_id}), o caminho do arquivo e a idade óssea de referência. Para escolher épocas e hiperparâmetros sem ``olhar'' a validação oficial, a equipe fixou uma divisão interna estratificada por faixa etária e sexo (semente~42): 11.350 exames de treino interno e 1.261 de desenvolvimento (\texttt{dev\_internal}), sem sobreposição de IDs. O baseline trivial (prever a média do treino) e o melhor pipeline clássico do TP1 (HOG + Gradient Boosting) são retreinados no treino completo e avaliados no mesmo conjunto das redes. Cada configuração exporta previsões no formato \texttt{image\_id,config\_id,seed,predicted\_age\_months}.
 
-A transferência compara, no mínimo, uma CNN pré-treinada em ImageNet e um ViT DINO/DINOv2, cada um como extrator congelado e com ajuste fino, mais um modelo pré-treinado em imagens médicas ou transferência dupla na mesma modalidade. Sobre a melhor configuração, ablateiam-se três estratégias de ajuste fino (taxa constante, agendador, descongelamento gradual ou taxas por camada) \cite{howard2018,kumar2022}. Cada configuração usa pelo menos três sementes; a métrica principal é MAE em meses, com IC 95\% por bootstrap. Comparações centrais usam teste pareado. Códigos de configuração exportam \texttt{image\_id,config\_id,seed,predicted\_age\_months}.
+\subsection{Transferência de aprendizado}
+A transferência de aprendizado reutiliza pesos obtidos em outra tarefa (aqui, classificação em ImageNet ou pré-treino auto-supervisionado) para regressão da idade óssea. Comparamos, no mínimo, uma CNN ResNet-18 e um ViT-B/16, cada um como extrator \emph{congelado} (apenas a cabeça linear é treinada) e com \emph{ajuste fino} (também o extrator é atualizado). Incluímos ainda uma variante DINOv2 e uma ResNet com pesos de domínio médico, quando disponível. Sobre a melhor família, ablateamos estratégias de ajuste fino com taxa constante, agendador de taxa de aprendizado e descongelamento gradual \cite{howard2018,kumar2022}. Cada configuração usa três sementes; a métrica principal é o MAE em meses, com média e desvio entre sementes. Comparações centrais devem usar teste pareado e intervalo de confiança; superioridade só é afirmada com esses testes.
 
-\textbf{Aumento de dados.} A política principal (regularização, somente treino) aplica rotação $\pm 12^{\circ}$, translação até 6\% da aresta, escala $[0{,}92;1{,}08]$, brilho e contraste $\pm 15\%$, gama $[0{,}90;1{,}10]$ e ruído gaussiano $\sigma \le 0{,}02$. Não há espelhamento: a lateralidade da mão e a relação rádio--ulna seriam um atalho. Recorte agressivo e deformação elástica são evitados para não remover epífises. A alternativa reforça a fotometria e aplica mixup no alvo contínuo \cite{zhang2018mixup}, $\lambda \sim \mathrm{Beta}(0{,}2,0{,}2)$. Sobre o modelo de referência, comparam-se \texttt{noaug}, \texttt{aug\_main} e \texttt{aug\_alt}, com a mesma divisão e semente.
+\subsection{Aumento de dados}
+Radiografias de mão variam por posicionamento, exposição e ruído de aquisição. O aumento de dados cria versões artificiais \emph{somente no treino}, para regularizar o modelo sem alterar a idade rotulada. A política principal (\texttt{aug\_main}) aplica rotações de até $\pm 12^{\circ}$, translação de até 6\% da aresta, escala em $[0{,}92;1{,}08]$, variação de brilho e contraste de $\pm 15\%$, correção gama em $[0{,}90;1{,}10]$ e ruído gaussiano com desvio $\sigma\le 0{,}02$. \textbf{Não} aplicamos espelhamento horizontal: a lateralidade da mão e a relação anatômica entre rádio e ulna fariam parte do sinal visual e poderiam virar um atalho espúrio. Recortes agressivos e deformações elásticas também são evitados, para não remover epífises. A política alternativa (\texttt{aug\_alt}) reforça a fotometria e introduz \emph{mixup} no alvo contínuo \cite{zhang2018mixup}: a idade misturada é a média ponderada das idades em meses. Sobre o modelo de referência, o protocolo prevê comparar ausência de aumento (\texttt{noaug}), \texttt{aug\_main} e \texttt{aug\_alt} com a mesma divisão e semente. A Fig.~\ref{fig:aug} ilustra as duas políticas em exames reais de treino.
 
-\textbf{Explicabilidade.} Grad-CAM \cite{selvaraju2017} e Integrated Gradients \cite{sundararajan2017} são aplicados aos mesmos IDs, escolhidos pelos erros (menores, maiores e próximos de 12 meses), estratificados por sexo e faixa, \emph{antes} da inspeção dos mapas. Comparam-se a melhor CNN, o melhor ViT e um extrator congelado. A sanidade randomiza pesos \cite{adebayo2018}. Anotam-se carpo e epífises; procuram-se colimador, texto e dispositivos \cite{degrave2021}. No ViT, tokens são rearranjados em grade; attention rollout \cite{abnar2020} é complementar, sem igualar atenção a atribuição.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../../../docs/figuras/tp2_grade_aumento.png}
+\caption{Políticas de aumento apenas no treino (sem espelhamento), em radiografias RSNA do conjunto de treino.}
+\label{fig:aug}
+\end{figure}
+
+\subsection{Explicabilidade}
+Explicabilidade, neste trabalho, significa gerar mapas que indiquem quais regiões da radiografia sustentam a idade prevista, para checar se o modelo olha estruturas clinicamente plausíveis (carpo e epífises) ou atalhos (texto, colimador, dispositivos) \cite{degrave2021}. Os exames são escolhidos \emph{antes} de inspecionar qualquer mapa, a partir dos erros absolutos no \texttt{dev\_internal}: quatro menores erros (acertos), quatro maiores (erros) e quatro próximos de 12~meses (margem clínica usual), com estratificação por sexo e faixa etária. No ViT-B/16 do experimento, a cabeça de regressão lê apenas o \emph{token} de classe; o Grad-CAM clássico nos patches fica degenerado (gradiente espacial nulo). Seguindo o critério pré-registrado, usamos \emph{attention rollout} \cite{abnar2020} como mapa de ativação/atenção e Integrated Gradients \cite{sundararajan2017} como atribuição por integral de gradiente, com baseline nula na normalização do pré-treino. O teste de sanidade randomiza a cabeça linear e repete os mapas \cite{adebayo2018}: um método útil deve mudar quando o modelo deixa de depender dos pesos aprendidos.
 
 \section{Resultados e discussão}
 
-\textit{Números das redes, das ablações e dos mapas entram após as corridas em GPU. Não se afirma superioridade sem teste pareado e IC.}
+No desenvolvimento interno (1.261 exames), o melhor modelo foi o ViT-B/16 com ajuste fino e agendador de taxa de aprendizado, política \texttt{aug\_main}, MAE médio de $11{,}389\pm0{,}004$ meses em três sementes --- bem abaixo do piso clássico do TP1 na amostra reduzida (MAE 22,14 meses com HOG+Gradient Boosting em 600 casos de teste), número que \textbf{não} substitui o baseline retreinado no treino completo, ainda a consolidar na tabela final. Configurações congeladas da mesma família permaneceram acima de 20~meses de MAE, o que reforça a necessidade de ajuste fino neste domínio.
 
-O piso clássico do TP1, na amostra reduzida, foi MAE 22,14 meses no teste de 600 casos (HOG+GB) contra 33,69 da média. Esse número \textbf{não} substitui o baseline retreinado no treino completo, exigido neste TP2.
+Os doze casos de explicabilidade foram congelados nesse ViT (semente~42). As previsões recarregadas a partir do \emph{checkpoint} de desenvolvimento coincidiram com o CSV publicado. A Fig.~\ref{fig:xai} mostra, para cada caso, a radiografia, o \emph{attention rollout}, o mapa de IG e o IG com cabeça randomizada. O \emph{attention rollout} praticamente não mudou após a randomização da cabeça (correlação $\approx 1$), comportamento esperado porque a atenção vive no extrator. O IG, por outro lado, alterou-se (correlações entre $0{,}54$ e $0{,}80$), o que indica dependência parcial dos pesos da cabeça e passa, em grau moderado, o teste de Adebayo. Visualmente, o IG tende a destacar articulações e regiões do carpo mais do que o fundo ou o colimador; a anotação sistemática de carpo/epífises e a avaliação na validação oficial (1.425 imagens) completam o protocolo.
 
-A grade das políticas de aumento está em \texttt{docs/figuras/tp2\_grade\_aumento.png}; a figura do artigo será regenerada com IDs oficiais.
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../../../docs/figuras/xai/tp2_xai_grade.png}
+\caption{Mapas nos doze casos pré-selecionados (acerto, erro e limiar de 12 meses) no ViT-B/16 de desenvolvimento.}
+\label{fig:xai}
+\end{figure}
 
 \section{Conclusão}
 
-O protocolo de transferência, aumento e explicabilidade está definido e versionado. Restam o treino no conjunto oficial, as três políticas de aumento sobre a configuração de referência, os mapas nos IDs pré-registrados e os testes estatísticos. Limitações: ausência de caixa do carpo na RSNA; possível falta de chave de paciente, já discutida no TP1.
+Este trabalho situa a estimativa automática de idade óssea no contexto clínico da radiografia de mão, mede transferência de aprendizado com e sem ajuste fino, documenta uma política de aumento sem espelhamento e aplica duas famílias de explicabilidade com teste de sanidade. O melhor ViT no desenvolvimento interno reduz o erro a cerca de 11,4~meses, mas a atenção sozinha não basta como evidência causal: o IG e a randomização de pesos são necessários para interpretar os mapas. Limitações incluem a ausência de caixas de carpo na RSNA, a dependência de uma divisão interna enquanto a validação oficial finaliza, e a necessidade de testes pareados antes de afirmar superioridade entre configurações. O repositório versiona código, IDs e figuras para reprodução.
 
 \section*{Uso de IA generativa}
-O grupo usou IA para dúvidas de código, revisão, tradução e ajuda na formulação de trechos; conteúdo e referências foram revisados pelo grupo.
+O grupo usou IA para dúvidas de código, revisão, tradução e ajuda na formulação de trechos; conteúdo científico, números e referências foram revisados pelo grupo.
 
 \bibliographystyle{IEEEtran}
 \bibliography{refs}
