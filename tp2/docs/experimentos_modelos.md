@@ -128,3 +128,17 @@ baseada no desempenho da validação oficial.
 
 Em execução. Os resultados serão adicionados após a conclusão
 dos experimentos e a validação das previsões exportadas.
+
+## Observacao de reproducibilidade
+
+A primeira semente da ResNet-18 congelada foi executada
+sem cache e com dois workers. As execucoes seguintes
+utilizaram cache e um worker por processo de treinamento.
+
+O cache foi validado por equivalencia exata dos tensores
+em 576 comparacoes. A mudanca foi computacional, mantendo
+a politica de aumento de dados e os hiperparametros.
+
+O arquivo configs/modelos.yaml documenta o protocolo
+experimental consolidado. Os arquivos configuration.json
+registram os parametros efetivos de cada execucao.
