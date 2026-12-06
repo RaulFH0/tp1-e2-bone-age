@@ -20,13 +20,19 @@ Os IDs de XAI em desenvolvimento usam **somente** `split = dev_internal` do arqu
 oficial fica reservada para a avaliação final e **não** entra na seleção de
 desenvolvimento. A lista congelada do pool está em `tp2/splits/xai_dev_pool_ids.csv`.
 
+Os **12 casos** de desenvolvimento foram congelados em `tp2/splits/xai_case_ids.csv`
+a partir de `predictions_dev_complete.csv` (branch `feature/tp2-modelos`, commit `8ac582d`),
+modelo `vit_b_16_ft_scheduler_224_aug_main`, semente `42` (melhor ranking do Raul).
+
 ```bash
 python tp2/src/select_xai_cases.py \
-  --predictions CAMINHO/preds.csv \
-  --labels CAMINHO/labels.csv \
+  --predictions tp2/results/development/predictions_dev_complete.csv \
+  --labels data/raw/labels/boneage-training-dataset.csv \
+  --config-id vit_b_16_ft_scheduler_224_aug_main \
+  --seed 42 \
   --split-manifest tp2/splits/internal_seed42.csv \
   --split dev_internal \
-  --out tp2/results/xai_case_ids.csv
+  --out tp2/splits/xai_case_ids.csv
 ```
 
 ## Seleção, com previsões em mãos

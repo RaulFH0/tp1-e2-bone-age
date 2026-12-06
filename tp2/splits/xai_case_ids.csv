@@ -1,0 +1,13 @@
+image_id,config_id,seed,grupo,sexo,idade_meses,predicted_age_months,erro_abs,faixa
+2560,vit_b_16_ft_scheduler_224_aug_main,42,acerto,M,132.0,132.09137,0.09137000000001194,"[132,192)"
+2780,vit_b_16_ft_scheduler_224_aug_main,42,acerto,F,94.0,94.044235,0.04423500000000047,"[72,132)"
+7784,vit_b_16_ft_scheduler_224_aug_main,42,acerto,M,28.0,27.91938,0.08061999999999969,"[0,72)"
+9019,vit_b_16_ft_scheduler_224_aug_main,42,acerto,M,174.0,173.999786,0.00021399999999971442,"[132,192)"
+1380,vit_b_16_ft_scheduler_224_aug_main,42,erro,M,120.0,165.734146,45.73414600000001,"[72,132)"
+2937,vit_b_16_ft_scheduler_224_aug_main,42,erro,M,204.0,149.697906,54.30209400000001,"[192,240)"
+3370,vit_b_16_ft_scheduler_224_aug_main,42,erro,F,42.0,94.071762,52.07176200000001,"[0,72)"
+8195,vit_b_16_ft_scheduler_224_aug_main,42,erro,M,216.0,159.260193,56.73980700000001,"[192,240)"
+5372,vit_b_16_ft_scheduler_224_aug_main,42,limiar,F,84.0,96.015518,12.015518,"[72,132)"
+7084,vit_b_16_ft_scheduler_224_aug_main,42,limiar,M,168.0,156.0401,11.959900000000005,"[132,192)"
+8043,vit_b_16_ft_scheduler_224_aug_main,42,limiar,M,150.0,138.020721,11.979278999999991,"[132,192)"
+10828,vit_b_16_ft_scheduler_224_aug_main,42,limiar,M,132.0,120.025482,11.974518000000003,"[132,192)"

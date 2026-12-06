@@ -91,7 +91,9 @@ def filter_split(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Seleciona IDs de explicabilidade pelos erros.")
     parser.add_argument("--predictions", type=Path, required=True)
-    parser.add_argument("--labels", type=Path, default=None, help="CSV com image_id, boneage, male se não vier nas previsões")
+    parser.add_argument("--labels", type=Path, default=None, help="CSV com image_id/id, boneage, male se não vier nas previsões")
+    parser.add_argument("--config-id", type=str, default=None, help="Filtra uma configuração (ex.: melhor ViT)")
+    parser.add_argument("--seed", type=int, default=None, help="Filtra uma semente")
     parser.add_argument(
         "--split-manifest",
         type=Path,
@@ -104,17 +106,27 @@ def main() -> None:
         default="dev_internal",
         help="Nome do split para XAI de desenvolvimento (não use validation_official)",
     )
-    parser.add_argument("--out", type=Path, default=Path("tp2/results/xai_case_ids.csv"))
+    parser.add_argument("--out", type=Path, default=Path("tp2/splits/xai_case_ids.csv"))
     parser.add_argument("--k", type=int, default=K_PER_GROUP)
     args = parser.parse_args()
 
     preds = pd.read_csv(args.predictions)
+    if args.config_id is not None:
+        preds = preds[preds["config_id"] == args.config_id]
+    if args.seed is not None:
+        preds = preds[preds["seed"] == args.seed]
     if args.labels is not None:
         labels = pd.read_csv(args.labels)
+        if "image_id" not in labels.columns and "id" in labels.columns:
+            labels = labels.rename(columns={"id": "image_id"})
         preds = preds.merge(labels, on="image_id", how="inner")
     if args.split_manifest is not None:
         preds = filter_split(preds, args.split_manifest, args.split)
     selected = select_cases(preds, k=args.k)
+    if args.config_id is not None:
+        selected.insert(1, "config_id", args.config_id)
+    if args.seed is not None:
+        selected.insert(2 if args.config_id is not None else 1, "seed", args.seed)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     selected.to_csv(args.out, index=False)
     print(f"casos: {args.out} ({len(selected)} linhas) split={args.split}")
