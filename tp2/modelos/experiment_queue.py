@@ -1,4 +1,4 @@
-﻿"""Fila automatica de experimentos TP2 para multiplas GPUs."""
+"""Fila automatica de experimentos TP2 para multiplas GPUs."""
 
 import os
 import sys
@@ -47,7 +47,7 @@ def run_directory(task):
 
     return (
         Path(task["output_dir"])
-        / "development"
+        / task.get("phase", "development")
         / config_id(task)
         / f"seed_{task['seed']}"
     )
@@ -55,33 +55,153 @@ def run_directory(task):
 
 def is_completed(task):
 
+    import csv
+    import math
+    import hashlib
+
     directory = run_directory(task)
+    phase = task.get("phase", "development")
+
+    if phase == "development":
+        required = REQUIRED_FILES
+        prediction_file = "predictions_dev.csv"
+        evaluation_manifest = task["dev_manifest"]
+        expected_train = 11350
+        expected_dev = 1261
+        expected_rows = 1261
+    elif phase == "refit":
+        required = (
+            "completed.json",
+            "summary.json",
+            "configuration.json",
+            "history.json",
+            "last_model.pt",
+        )
+
+        if task.get("run_final", False):
+            required += ("predictions_final.csv",)
+
+        prediction_file = "predictions_final.csv"
+        evaluation_manifest = task.get("final_manifest")
+        expected_train = 12611
+        expected_dev = 0
+        expected_rows = 1425
+    else:
+        raise ValueError("Fase experimental invalida.")
 
     if not all(
         (directory / name).is_file()
-        for name in REQUIRED_FILES
+        and (directory / name).stat().st_size > 0
+        for name in required
     ):
         return False
 
     try:
-
         summary = json.loads(
             (directory / "summary.json").read_text(
                 encoding="utf-8"
             )
         )
 
-        return (
-            summary["config_id"] == config_id(task)
-            and summary["seed"] == task["seed"]
-            and summary["phase"] == "development"
-            and summary["epochs"] == task.get("epochs", 5)
-            and summary["batch_size"] == task.get("batch_size", 16)
-            and summary["train_images"] == 11350
-            and summary["dev_images"] == 1261
+        configuration = json.loads(
+            (directory / "configuration.json").read_text(
+                encoding="utf-8"
+            )
         )
 
-    except (OSError, ValueError, KeyError):
+        valid = (
+            summary["config_id"] == config_id(task)
+            and summary["seed"] == task["seed"]
+            and summary["phase"] == phase
+            and summary["epochs"] == task.get("epochs", 5)
+            and summary["batch_size"] == task.get("batch_size", 16)
+            and summary["train_images"] == expected_train
+            and summary["dev_images"] == expected_dev
+        )
+
+        if not valid:
+            return False
+
+        if phase == "refit":
+
+            if summary["checkpoint_selection"] != "last_epoch":
+                return False
+
+            if summary["selected_epoch"] != task.get("epochs", 5):
+                return False
+
+            if configuration["dev_manifest"] is not None:
+                return False
+
+            if configuration["run_final"] != task.get("run_final", False):
+                return False
+
+            train_hash = hashlib.sha256(
+                Path(task["train_manifest"]).read_bytes()
+            ).hexdigest()
+
+            if configuration["train_manifest_sha256"] != train_hash:
+                return False
+
+            for key, default in (
+                ("lr_head", 0.001),
+                ("lr_backbone", 0.00001),
+                ("weight_decay", 0.0001),
+            ):
+                if configuration[key] != task.get(key, default):
+                    return False
+
+            if not task.get("run_final", False):
+                return True
+
+            final_hash = hashlib.sha256(
+                Path(evaluation_manifest).read_bytes()
+            ).hexdigest()
+
+            if configuration["final_manifest_sha256"] != final_hash:
+                return False
+
+        with open(evaluation_manifest, encoding="utf-8-sig") as file:
+            expected_ids = {
+                row["image_id"] for row in csv.DictReader(file)
+            }
+
+        with open(
+            directory / prediction_file,
+            encoding="utf-8-sig",
+        ) as file:
+
+            reader = csv.DictReader(file)
+
+            if reader.fieldnames != [
+                "image_id",
+                "config_id",
+                "seed",
+                "predicted_age_months",
+            ]:
+                return False
+
+            rows = list(reader)
+
+        if len(rows) != expected_rows:
+            return False
+
+        ids = [row["image_id"] for row in rows]
+
+        return (
+            len(set(ids)) == expected_rows
+            and set(ids) == expected_ids
+            and all(
+                row["config_id"] == config_id(task)
+                and int(row["seed"]) == task["seed"]
+                and math.isfinite(
+                    float(row["predicted_age_months"])
+                )
+                for row in rows
+            )
+        )
+
+    except (OSError, ValueError, KeyError, TypeError):
         return False
 
 

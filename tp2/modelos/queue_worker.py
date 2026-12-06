@@ -1,4 +1,4 @@
-﻿"""Executor individual de experimentos da fila TP2."""
+"""Executor individual de experimentos da fila TP2."""
 
 import os
 import sys
@@ -44,13 +44,22 @@ def main():
         strategy=config["strategy"],
         seed=seed,
         train_manifest=Path(config["train_manifest"]),
-        dev_manifest=Path(config["dev_manifest"]),
+        dev_manifest=(
+            Path(config["dev_manifest"])
+            if config.get("dev_manifest")
+            else None
+        ),
+        final_manifest=(
+            Path(config["final_manifest"])
+            if config.get("final_manifest")
+            else None
+        ),
         image_root=Path(config["image_root"]),
         output_dir=Path(config["output_dir"]),
         augmentation=augmentation,
         augmentation_id=augmentation_id,
-        phase="development",
-        run_final=False,
+        phase=config.get("phase", "development"),
+        run_final=config.get("run_final", False),
         image_size=config.get("image_size", 224),
         batch_size=config.get("batch_size", 16),
         epochs=config.get("epochs", 5),
