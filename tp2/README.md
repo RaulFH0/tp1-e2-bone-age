@@ -17,25 +17,12 @@ Salve as previsões de desenvolvimento e de avaliação final em arquivos separa
 
 ## Aumento de dados e explicabilidade (Felipe)
 
-Políticas e justificativas: `tp2/docs/politica_aumento.md`.
-Critério dos mapas (antes de olhar o CAM): `tp2/docs/criterio_explicabilidade.md`.
-Onde treinar (Colab/Kaggle GPU): `tp2/docs/como_treinar.md`.
-Rascunho IEEE: `tp2/docs/artigo_ieee/`. Overleaf: upload `main.tex` + `refs.bib`, compiler pdfLaTeX, template IEEEtran conference.
+Políticas: `tp2/docs/politica_aumento.md` (retreinamentos finais usaram `aug_main`).
+Critério e casos: `tp2/docs/criterio_explicabilidade.md`, `tp2/splits/xai_case_ids.csv`.
+Figuras: `docs/figuras/tp2_grade_aumento.png`, `docs/figuras/xai/tp2_xai_grade.png`.
+Artigo IEEE (números da validação oficial): `tp2/docs/artigo_ieee/main.tex`.
 Anexo A: `tp2/docs/anexo_a.html`. Roteiro do vídeo: `tp2/docs/roteiro_video.md`.
-Notebook: `notebooks/05_tp2_felipe_aumento.ipynb`.
+Mapas: `python tp2/src/run_xai_maps.py` (checkpoint de desenvolvimento do ViT scheduler seed 42).
 
-Três `config_id` de aumento, concatenados ao modelo do Raul:
-
-- `{modelo}_noaug`
-- `{modelo}_aug_main`
-- `{modelo}_aug_alt`
-
-Grade visual:
-
-    python tp2/src/make_aug_grid.py
-    python tp2/src/make_aug_grid.py --image-dir CAMINHO_DAS_IMAGENS
-
-Seleção dos casos de explicabilidade, depois das previsões:
-
-    python tp2/src/select_xai_cases.py --predictions PREVISOES.csv --labels ROTULOS.csv
+Resultado oficial a citar (branch `tp2`): ViT-B/16 FT scheduler + `aug_main` → MAE **11,5485 ± 0,2219** meses na validação oficial (1.425 imagens); −43,09% vs HOG+GB (20,2915).
 
