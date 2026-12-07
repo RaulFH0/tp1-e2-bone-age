@@ -110,14 +110,62 @@ def gradcam_map(
     *,
     image_size: int = 224,
 ) -> np.ndarray:
-    """Mapa espacial no ViT.
+    """Mapa de ativação/gradiente conforme a família do backbone.
 
-    No torchvision ViT-B/16 a cabeça só lê o token de classe, então o Grad-CAM
-    clássico nos patches fica degenerado (gradiente espacial nulo). Seguindo o
-    critério do TP2, usamos attention rollout (Abnar & Zuidema, 2020) como
-    mapa de ativação/atenção complementar.
+    - CNN (ResNet): Grad-CAM clássico em ``layer4``.
+    - ViT: Grad-CAM nos patches degenera (só o token de classe tem gradiente);
+      usamos attention rollout (Abnar & Zuidema, 2020).
     """
+    arch = getattr(model, "architecture", "")
+    if str(arch).startswith("resnet") or hasattr(model.backbone, "layer4"):
+        return resnet_gradcam_map(model, image_bchw, image_size=image_size)
     return attention_rollout_map(model, image_bchw, image_size=image_size)
+
+
+def resnet_gradcam_map(
+    model: nn.Module,
+    image_bchw: torch.Tensor,
+    *,
+    image_size: int = 224,
+    target_layer: str = "layer4",
+) -> np.ndarray:
+    """Grad-CAM na última etapa convolucional da ResNet."""
+    device = next(model.parameters()).device
+    image_bchw = image_bchw.to(device)
+    layer = getattr(model.backbone, target_layer)
+    activations: dict[str, torch.Tensor] = {}
+    gradients: dict[str, torch.Tensor] = {}
+
+    def _forward_hook(_module, _inp, out):
+        activations["value"] = out
+
+    def _backward_hook(_module, _gin, gout):
+        gradients["value"] = gout[0]
+
+    handles = [
+        layer.register_forward_hook(_forward_hook),
+        layer.register_full_backward_hook(_backward_hook),
+    ]
+    try:
+        model.zero_grad(set_to_none=True)
+        image_bchw = image_bchw.detach().requires_grad_(True)
+        pred = model(image_bchw)
+        pred.sum().backward()
+        acts = activations["value"]
+        grads = gradients["value"]
+        weights = grads.mean(dim=(2, 3), keepdim=True)
+        cam = torch.relu((weights * acts).sum(dim=1, keepdim=True))
+        cam = torch.nn.functional.interpolate(
+            cam,
+            size=(image_size, image_size),
+            mode="bilinear",
+            align_corners=False,
+        )
+        heat = cam[0, 0].detach().cpu().numpy()
+    finally:
+        for handle in handles:
+            handle.remove()
+    return _normalize01(heat)
 
 
 def attention_rollout_map(
@@ -220,6 +268,19 @@ def sanity_randomize_head(model: nn.Module) -> nn.Module:
     clone = copy.deepcopy(model)
     nn.init.normal_(clone.head.weight, mean=0.0, std=0.01)
     nn.init.constant_(clone.head.bias, 0.0)
+    clone.eval()
+    return clone
+
+
+def sanity_randomize_backbone(model: nn.Module, seed: int = 0) -> nn.Module:
+    """Cópia com pesos do backbone re-sorteados (camadas do extrator)."""
+    clone = copy.deepcopy(model)
+    rng = torch.Generator(device="cpu")
+    rng.manual_seed(seed)
+    with torch.no_grad():
+        for param in clone.backbone.parameters():
+            noise = torch.randn(param.shape, generator=rng, dtype=param.dtype)
+            param.copy_(noise * param.std().clamp_min(1e-3) + param.mean())
     clone.eval()
     return clone
 

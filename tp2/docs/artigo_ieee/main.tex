@@ -87,13 +87,20 @@ Média do treino (baseline trivial) & $33{,}990$ \\
 \end{tabular}
 \end{table}
 
-Os doze casos de explicabilidade foram congelados no ViT de desenvolvimento (semente~42); as previsões recarregadas coincidiram com o CSV. A Fig.~\ref{fig:xai} mostra radiografia, \emph{attention rollout}, IG e IG com cabeça randomizada. O \emph{attention rollout} quase não mudou após a randomização (correlação $\approx 1$), porque a atenção vive no extrator. O IG alterou-se (correlações entre $0{,}54$ e $0{,}80$), indicando dependência parcial da cabeça e passando, em grau moderado, o teste de Adebayo. Visualmente, o IG destaca articulações e regiões do carpo mais do que o fundo; a anotação sistemática de carpo/epífises e os testes pareados entre configurações completam o protocolo da equipe.
+Os doze casos de explicabilidade foram congelados no ViT de desenvolvimento (semente~42) e reutilizados na ResNet-18 final. No ViT, o \emph{attention rollout} quase não mudou com a cabeça randomizada (correlação $\approx 1$), enquanto o IG mudou (correlações $0{,}54$--$0{,}80$). Na melhor CNN (ResNet-18 FT) e no extrator congelado (Fig.~\ref{fig:xai-cnn}), o Grad-CAM clássico é viável; a randomização do \emph{backbone} zera ou altera fortemente o Grad-CAM (correlação $0$ na FT), e o IG também cai diante da randomização do extrator (correlações tipicamente $0{,}3$--$0{,}6$). Isso completa o teste de sanidade pedido: não basta embaralhar a cabeça --- as camadas do extrator também precisam importar para o mapa.
 
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{../../../docs/figuras/xai/tp2_xai_grade.png}
-\caption{Mapas nos doze casos pré-selecionados (acerto, erro e limiar de 12 meses) no ViT-B/16 de desenvolvimento.}
+\caption{Mapas nos doze casos (ViT-B/16 de desenvolvimento): attention rollout, IG e sanity da cabeça.}
 \label{fig:xai}
+\end{figure}
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{../../../docs/figuras/xai/tp2_xai_resnet_ft_vs_frozen.png}
+\caption{Mesmos IDs na ResNet-18 final: Grad-CAM FT vs.\ congelado; IG com cabeça e backbone randomizados.}
+\label{fig:xai-cnn}
 \end{figure}
 
 \section{Conclusão}

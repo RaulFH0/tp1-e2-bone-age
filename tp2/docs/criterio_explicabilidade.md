@@ -7,7 +7,12 @@ Os IDs são escolhidos **pelos erros de predição**, antes de gerar qualquer ma
 1. **Gradiente / ativação:** Grad-CAM na última camada convolucional da melhor CNN (Selvaraju et al., ICCV 2017). No ViT-B/16 do Raul a cabeça só lê o token de classe, então o Grad-CAM clássico nos patches fica degenerado; usamos **attention rollout** (Abnar e Zuidema, ACL 2020) como mapa de ativação/atenção, sem tratar atenção como atribuição causal.
 2. **Perturbação / atribuição:** Integrated Gradients na mesma imagem (Sundararajan et al., ICML 2017), baseline = imagem nula na normalização do pré-treino.
 
-Checkpoint de desenvolvimento usado nos mapas: `vit_b_16_ft_scheduler_224_aug_main`, seed `42` (ZIP do Raul). Script: `tp2/src/run_xai_maps.py`.
+Checkpoints usados nos mapas:
+- ViT desenvolvimento: `vit_b_16_ft_scheduler_224_aug_main`, seed `42` → `tp2/src/run_xai_maps.py`
+- ResNet-18 final FT e frozen (seed `42`) → `tp2/src/run_xai_resnet_compare.py`
+  (Grad-CAM + IG; sanity com cabeça **e** backbone randomizados)
+
+Figuras: `docs/figuras/xai/tp2_xai_grade.png` (ViT) e `docs/figuras/xai/tp2_xai_resnet_ft_vs_frozen.png` (CNN).
 
 Comparar, nos **mesmos IDs**: melhor CNN com ajuste fino, melhor ViT com ajuste fino, e o extrator **congelado** correspondente. Isso responde se o pré-treino, a família e o ajuste fino mudam as regiões usadas.
 
