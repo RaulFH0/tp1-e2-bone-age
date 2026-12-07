@@ -21,7 +21,7 @@ Políticas: `tp2/docs/politica_aumento.md` (retreinamentos finais usaram `aug_ma
 Critério e casos: `tp2/docs/criterio_explicabilidade.md`, `tp2/splits/xai_case_ids.csv`.
 Figuras: `docs/figuras/tp2_grade_aumento.png`, `docs/figuras/xai/tp2_xai_grade.png`.
 Artigo IEEE (números da validação oficial): `tp2/docs/artigo_ieee/main.tex`.
-Anexo A: `tp2/docs/anexo_a.html`. Roteiro do vídeo: `tp2/docs/roteiro_video.md`.
+Anexo A: `tp2/docs/anexo_a.html`.
 Mapas: `python tp2/src/run_xai_maps.py` (checkpoint de desenvolvimento do ViT scheduler seed 42).
 
 Resultado oficial a citar (branch `tp2`): ViT-B/16 FT scheduler + `aug_main` → MAE **11,5485 ± 0,2219** meses na validação oficial (1.425 imagens); −43,09% vs HOG+GB (20,2915).
