@@ -142,3 +142,101 @@ a politica de aumento de dados e os hiperparametros.
 O arquivo configs/modelos.yaml documenta o protocolo
 experimental consolidado. Os arquivos configuration.json
 registram os parametros efetivos de cada execucao.
+
+
+## Resultados da avaliacao oficial
+
+Foram executados 30 retreinamentos finais, correspondentes a
+10 configuracoes experimentais e tres sementes (42, 123 e 2026).
+Os modelos foram retreinados nas 12.611 imagens oficiais de treino
+e avaliados nas 1.425 imagens da validacao oficial do RSNA.
+
+As configuracoes foram definidas previamente no desenvolvimento.
+O conjunto de avaliacao final nao foi utilizado para ajustar
+hiperparametros ou selecionar checkpoints.
+
+### Resultados por configuracao
+
+| Configuracao | MAE medio (meses) | DP (meses) | Sementes |
+|---|---:|---:|---:|
+| vit_b_16_ft_scheduler_224_aug_main | 11.5485 | 0.2219 | 3 |
+| resnet18_ft_constant_224_aug_main | 11.8349 | 0.2042 | 3 |
+| vit_b_16_ft_constant_224_aug_main | 12.1776 | 0.9372 | 3 |
+| dinov2_vits14_ft_constant_224_aug_main | 12.3781 | 0.7156 | 3 |
+| vit_b_16_ft_gradual_224_aug_main | 12.9036 | 0.2148 | 3 |
+| resnet18_medical_ft_constant_224_aug_main | 16.2537 | 0.1554 | 3 |
+| dinov2_vits14_frozen_224_aug_main | 20.1307 | 0.1375 | 3 |
+| vit_b_16_frozen_224_aug_main | 23.0854 | 0.0134 | 3 |
+| resnet18_frozen_224_aug_main | 26.7660 | 0.1653 | 3 |
+| resnet18_medical_frozen_224_aug_main | 32.6667 | 0.0813 | 3 |
+
+### Analise dos resultados
+
+O ViT-B/16 com scheduler apresentou o menor MAE medio,
+de 11.5485 meses, com desvio padrao de
+0.2219 meses entre as tres sementes.
+A configuracao tambem havia obtido o melhor resultado
+no conjunto de desenvolvimento interno.
+
+Em relacao ao baseline HOG + Gradient Boosting, com MAE de
+20.2915 meses, a reducao descritiva do erro foi
+de 43.09%. Em relacao ao baseline da media
+do treinamento, a reducao foi de 66.02%.
+Essas diferencas nao implicam significancia estatistica
+sem a realizacao dos testes pareados correspondentes.
+
+O ajuste fino apresentou menor MAE medio do que o extrator
+congelado em todas as variantes de arquitetura avaliadas.
+O pre-treinamento medico RadiologyNET nao superou os pesos
+ImageNet da ResNet-18 nas configuracoes comparaveis.
+Essa observacao e especifica ao protocolo executado e nao
+constitui uma conclusao geral sobre pre-treinamento medico.
+
+### Custo computacional da avaliacao final
+
+- Ambiente: Kaggle, Linux, Python 3.13.16.
+- PyTorch: 2.11.0+cu130.
+- CUDA: 13.0.
+- Hardware: duas GPUs Tesla T4.
+- Resolucao: 224 x 224 pixels.
+- Batch size: 16.
+- Epocas por treinamento: 5.
+- Otimizador: AdamW.
+- Funcao de perda: L1Loss.
+- Precisao mista: habilitada.
+- Tempo de parede da fila final: 165,90 minutos.
+- Treinamentos concluidos: 30.
+- Falhas na execucao final: 0.
+
+O tempo informado corresponde a fila final concluida.
+Nao inclui preparacao dos dados, cache ou tentativas
+anteriores interrompidas.
+
+### Integridade dos resultados
+
+- Previsoes finais: 42.750.
+- Imagens unicas: 1.425.
+- Configuracoes: 10.
+- Sementes por configuracao: 3.
+- Duplicatas: 0.
+- Valores nao finitos: 0.
+
+Arquivos publicados em `tp2/results/final/`:
+
+- `predictions_final.csv`
+- `metrics_by_seed.csv`
+- `ranking.csv`
+
+Commit de publicacao dos resultados: `689ffb6`.
+
+### Limitacoes
+
+A ausencia de identificadores de pacientes impede confirmar
+a independencia dos conjuntos em nivel de paciente.
+Foi verificada a separacao por identificador de imagem.
+O conjunto oficial de teste com 200 imagens nao foi utilizado
+para calculo de metricas devido a indisponibilidade dos rotulos.
+A ausencia absoluta de sobreposicao entre os dados do desafio
+e todos os conjuntos de pre-treinamento nao foi comprovada.
+Os resultados correspondem ao protocolo de cinco epocas e
+nao demonstram necessariamente convergencia completa.
