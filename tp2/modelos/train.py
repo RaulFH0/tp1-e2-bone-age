@@ -158,6 +158,9 @@ def configure_gradual_unfreezing(
         stage.train()
 
 
+from .mixup import mixup_batch
+
+
 def train_one_epoch(
     model,
     loader,
@@ -166,6 +169,7 @@ def train_one_epoch(
     device,
     scaler,
     mixed_precision=True,
+    mixup_rng=None,
 ):
 
     total_loss = 0.0
@@ -193,6 +197,15 @@ def train_one_epoch(
             device,
             non_blocking=True,
         )
+
+        if mixup_rng is not None:
+            images, targets = mixup_batch(
+                images,
+                targets,
+                rng=mixup_rng,
+                alpha=0.2,
+                probability=0.5,
+            )
 
         optimizer.zero_grad(
             set_to_none=True
@@ -434,6 +447,19 @@ def fit(
                 epochs,
             )
 
+        mixup_rng = None
+
+        if config_id.endswith("_aug_alt"):
+            import numpy as np
+
+            mixup_rng = np.random.default_rng(
+                np.random.SeedSequence([
+                    int(seed),
+                    int(epoch),
+                    20261207,
+                ])
+            )
+
         train_mae, optimizer_steps, skipped_steps = train_one_epoch(
             model=model,
             loader=train_loader,
@@ -442,6 +468,7 @@ def fit(
             device=device,
             scaler=scaler,
             mixed_precision=mixed_precision,
+            mixup_rng=mixup_rng,
         )
 
         if optimizer_steps == 0:

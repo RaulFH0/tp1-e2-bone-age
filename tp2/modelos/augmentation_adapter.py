@@ -17,10 +17,9 @@ class FelipeAugmentation:
 
     def __init__(self, policy="aug_main", seed=42):
 
-        if policy not in ("aug_main", "noaug"):
+        if policy not in ("aug_main", "noaug", "aug_alt"):
             raise ValueError(
-                "Politica alternativa exige integracao "
-                "adicional do mixup."
+                f"Politica de augmentation invalida: {policy}"
             )
 
         self.policy = policy
