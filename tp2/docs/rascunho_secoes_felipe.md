@@ -1,20 +1,18 @@
 # Seções de Felipe (fechamento TP2)
 
-Números finais da validação oficial (Raul, branch `tp2`, commit `af2d20a`).
+## Ablação de aumento (dev_internal, ViT scheduler)
 
-## Aumento de dados
+Fonte: `tp2/docs/ablacao_augmentation.md` (Raul, PR #16 → `tp2`).
 
-Política `aug_main` (somente treino, sem espelhamento): rotação ±12°, translação 6%, escala [0,92; 1,08], brilho/contraste ±15%, gama [0,90; 1,10], ruído σ≤0,02. Usada nos 30 retreinamentos finais. Figura: `docs/figuras/tp2_grade_aumento.png`.
+| Política | MAE (meses) |
+|---|---|
+| noaug | **11,3203 ± 0,0286** |
+| aug_main | 11,3893 ± 0,0038 |
+| aug_alt | 12,0896 ± 0,0463 |
+
+Interpretação: aumento **não** melhorou o MAE neste protocolo; noaug ligeiramente melhor; aug_alt ~6,8% pior que noaug. Sem afirmar superioridade sem teste pareado. Oficial continua com aug_main (11,5485 ± 0,2219).
 
 ## Explicabilidade
 
-12 casos em `tp2/splits/xai_case_ids.csv` (dev_internal, ViT scheduler seed 42). Métodos: attention rollout + Integrated Gradients; sanity com cabeça randomizada. Figura: `docs/figuras/xai/tp2_xai_grade.png`. Attn não passa Adebayo (corr≈1); IG muda (corr 0,54–0,80).
-
-## Resultado oficial a citar
-
-| Modelo | MAE (meses) |
-|---|---|
-| ViT-B/16 FT scheduler + aug_main | **11,5485 ± 0,2219** |
-| ResNet-18 FT + aug_main | 11,8349 ± 0,2042 |
-| HOG + GB (baseline oficial) | 20,2915 |
-| Redução vs HOG+GB | **43,09%** |
+- ViT: `docs/figuras/xai/tp2_xai_grade.png`
+- ResNet FT vs frozen + sanity cabeça/backbone: `docs/figuras/xai/tp2_xai_resnet_ft_vs_frozen.png`

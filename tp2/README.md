@@ -24,5 +24,7 @@ Artigo IEEE (números da validação oficial): `tp2/docs/artigo_ieee/main.tex`.
 Anexo A: `tp2/docs/anexo_a.html`.
 Mapas: `python tp2/src/run_xai_maps.py` (checkpoint de desenvolvimento do ViT scheduler seed 42).
 
-Resultado oficial a citar (branch `tp2`): ViT-B/16 FT scheduler + `aug_main` → MAE **11,5485 ± 0,2219** meses na validação oficial (1.425 imagens); −43,09% vs HOG+GB (20,2915).
+Resultado oficial (branch `tp2`): ViT-B/16 FT scheduler + `aug_main` → MAE **11,5485 ± 0,2219** meses (validação oficial); −43,09% vs HOG+GB (20,2915).
+
+Ablação de aumento no `dev_internal` (mesmo ViT): `noaug` 11,3203 ± 0,0286; `aug_main` 11,3893 ± 0,0038; `aug_alt` 12,0896 ± 0,0463. Doc: `tp2/docs/ablacao_augmentation.md`.
 
