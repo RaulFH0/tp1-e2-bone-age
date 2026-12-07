@@ -207,3 +207,34 @@ Ambos os modos exportam previsões em meses no formato
 `image_id,config_id,seed,predicted_age_months`, com semente 42. São execuções
 de treino sem cálculo de métricas. A validação oficial fica reservada para
 uma etapa posterior.
+
+## Disponibiliza??o dos checkpoints finais
+
+Os 30 checkpoints dos modelos retreinados nas 12.611 imagens
+do conjunto oficial de treinamento est?o dispon?veis para download
+no Google Drive:
+
+[Download dos checkpoints finais](https://drive.google.com/drive/folders/1aEJV8pWROELi5pY6ZtOhqfRPbtCrIyEe?usp=sharing)
+
+| Arquivo | Checkpoints |
+| --- | ---: |
+| tp2_final_vit_b_16.zip | 12 |
+| tp2_final_dinov2_vits14.zip | 6 |
+| tp2_final_resnet18_imagenet.zip | 6 |
+| tp2_final_resnet18_medical.zip | 6 |
+| Total | 30 |
+
+Os checkpoints correspondem a dez configura??es experimentais,
+com as sementes 42, 123 e 2026.
+
+Os invent?rios de integridade est?o dispon?veis no reposit?rio:
+
+- `tp2/results/checkpoints/checkpoint_inventory_sha256.csv`
+- `tp2/results/checkpoints/backup_manifest.csv`
+
+Os pesos permitem a reutiliza??o dos modelos treinados para
+infer?ncia e reprodu??o dos resultados, sem a necessidade
+de repetir o treinamento.
+
+Os arquivos de desenvolvimento utilizados na explicabilidade
+n?o devem ser confundidos com os checkpoints do retreinamento final.
